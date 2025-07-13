@@ -1,21 +1,219 @@
 const express = require("express");
 const router = express.Router();
 const multer = require("multer");
-const fs = require("fs");
+const fs = require("fs/promises"); // Using promises API
 const path = require("path");
-const mime = require("mime-types");
 const { MessageMedia } = require("whatsapp-web.js");
 const { client } = require("../services/whatsapp");
+const { v4: uuidv4 } = require('uuid');
 
-// Setup multer for image upload with file size limit
+// Enhanced Anti-ban configuration
+const BULK_SEND_CONFIG = {
+  MIN_DELAY: 4000, // 4 seconds
+  MAX_DELAY: 8000, // 12 seconds
+  MESSAGES_PER_HOUR: 60, // Reduced from 30 for safety
+  TYPING_INDICATOR: true,
+  MAX_RETRIES: 1,
+  TYPING_DURATION: {
+    min: 1000, // 1 second
+    max: 3000  // 3 seconds
+  }
+};
+
+
+
+// Generate random delay with more human-like distribution
+const getRandomDelay = () => {
+  const baseDelay = Math.floor(
+    Math.random() * (BULK_SEND_CONFIG.MAX_DELAY - BULK_SEND_CONFIG.MIN_DELAY + 1)
+  ) + BULK_SEND_CONFIG.MIN_DELAY;
+  // Add occasional longer delays (human-like behavior)
+  return Math.random() > 0.9 ? baseDelay * 2 : baseDelay;
+};
+
+// Persistent message queue
+const MESSAGE_QUEUE_FILE = path.join(__dirname, 'message-queue.json');
+let messageQueue = [];
+
+// Load queue from file
+const loadQueue = async () => {
+  try {
+    const data = await fs.readFile(MESSAGE_QUEUE_FILE, 'utf8');
+    messageQueue = JSON.parse(data);
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.error('Error loading queue:', err);
+    }
+    messageQueue = [];
+  }
+};
+
+// Save queue to file
+const saveQueue = async () => {
+  try {
+    await fs.writeFile(MESSAGE_QUEUE_FILE, JSON.stringify(messageQueue));
+  } catch (err) {
+    console.error('Error saving queue:', err);
+  }
+};
+
+// Initialize queue
+loadQueue();
+
+let isProcessingQueue = false;
+
+const processQueue = async () => {
+  if (isProcessingQueue || messageQueue.length === 0) return;
+
+  isProcessingQueue = true;
+  const messageTask = messageQueue.shift();
+  await saveQueue();
+
+  try {
+    const { number, message, resolve, taskId, delay, retries = 0 } = messageTask;
+    const chatId = `${number}@c.us`;
+
+    console.log(`[${taskId}] Waiting ${delay}ms before sending to ${number}`);
+    await new Promise((res) => setTimeout(res, delay));
+
+    // Enhanced typing simulation
+    if (BULK_SEND_CONFIG.TYPING_INDICATOR) {
+      const typingDuration = BULK_SEND_CONFIG.TYPING_DURATION.min + 
+        Math.random() * (BULK_SEND_CONFIG.TYPING_DURATION.max - BULK_SEND_CONFIG.TYPING_DURATION.min);
+      
+      const chat = await client.getChatById(chatId);
+      await chat.sendStateTyping();
+      await new Promise((res) => setTimeout(res, typingDuration));
+      await chat.clearState();
+    }
+
+    const isRegistered = await client.isRegisteredUser(chatId);
+    if (!isRegistered) throw new Error("Number not registered");
+
+    await client.sendMessage(chatId, message);
+
+    console.log(`[${taskId}] ✅ Sent to: ${number}`);
+    resolve({ success: true, number, taskId });
+
+  } catch (error) {
+    console.error(`[${messageTask.taskId}] ❌ Failed for ${messageTask.number}: ${error.message}`);
+    
+    // Retry logic
+    if (messageTask.retries < BULK_SEND_CONFIG.MAX_RETRIES) {
+      console.log(`[${messageTask.taskId}] Retrying (${messageTask.retries + 1}/${BULK_SEND_CONFIG.MAX_RETRIES})`);
+      messageQueue.unshift({
+        ...messageTask,
+        retries: messageTask.retries + 1,
+        delay: getRandomDelay()
+      });
+    } else {
+      messageTask.reject({ 
+        success: false, 
+        number: messageTask.number, 
+        error: error.message, 
+        taskId: messageTask.taskId 
+      });
+    }
+  } finally {
+    await saveQueue();
+    isProcessingQueue = false;
+    process.nextTick(processQueue);
+  }
+};
+
+// POST /api/messages/send-bulk
+router.post("/send-bulk", async (req, res) => {
+  const { numbers, message } = req.body;
+
+  if (!Array.isArray(numbers) || numbers.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide a valid array of numbers.",
+    });
+  }
+
+  if (!message || typeof message !== "string" || message.trim() === "") {
+    return res.status(400).json({
+      success: false,
+      message: "Message is required.",
+    });
+  }
+
+  // Enhanced number validation
+  const validNumbers = numbers
+    .map((n) => n.toString().trim().replace(/^\+/, ""))
+    .filter((n) => /^91\d{10}$/.test(n));
+
+  if (validNumbers.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "No valid Indian WhatsApp numbers found.",
+    });
+  }
+
+  // Create send tasks with enhanced tracking
+  const tasks = validNumbers.map((number) => {
+    const taskId = uuidv4().substring(0, 8);
+    const delay = getRandomDelay();
+
+    return new Promise((resolve, reject) => {
+      messageQueue.push({
+        number,
+        message: message.trim(),
+        resolve,
+        reject,
+        taskId,
+        delay,
+        timestamp: new Date().toISOString()
+      });
+    });
+  });
+
+  await saveQueue();
+  processQueue();
+
+  try {
+    const results = await Promise.allSettled(tasks);
+
+    const successful = results.filter((r) => r.status === "fulfilled");
+    const failed = results.filter((r) => r.status === "rejected");
+
+    return res.json({
+      success: true,
+      sentCount: successful.length,
+      failedCount: failed.length,
+      failedNumbers: failed.map((r) => r.reason?.number || r.value?.number),
+      message: `✅ ${successful.length} sent, ❌ ${failed.length} failed.`,
+    });
+  } catch (err) {
+    console.error("❌ Error sending bulk messages:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while sending messages.",
+      error: err.message,
+    });
+  }
+});
+
+// Enhanced file upload configuration
 const upload = multer({
-  dest: "uploads/",
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      const uploadDir = path.join(__dirname, 'uploads');
+      fs.mkdir(uploadDir, { recursive: true }, (err) => {
+        cb(err, uploadDir);
+      });
+    },
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname) || '.tmp';
+      cb(null, `${uuidv4()}${ext}`);
+    }
+  }),
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB file size limit
-    files: 1 // Allow only 1 file
+    fileSize: 5 * 1024 * 1024,
+    files: 1
   },
   fileFilter: (req, file, cb) => {
-    // Validate file types
     const allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (allowedMimes.includes(file.mimetype)) {
       cb(null, true);
@@ -25,10 +223,10 @@ const upload = multer({
   }
 });
 
+// POST /api/messages/send
 router.post("/send", upload.single("image"), async (req, res) => {
   const { number, message } = req.body;
 
-  // Validate phone number format
   if (!number || !/^91\d{10}$/.test(number)) {
     return res.status(400).json({ 
       success: false, 
@@ -40,7 +238,6 @@ router.post("/send", upload.single("image"), async (req, res) => {
   let filePath = null;
 
   try {
-    // Validate WhatsApp registration
     const isRegistered = await client.isRegisteredUser(chatId);
     if (!isRegistered) {
       return res.status(404).json({ 
@@ -49,17 +246,22 @@ router.post("/send", upload.single("image"), async (req, res) => {
       });
     }
 
-    // Handle file upload if exists
     if (req.file) {
       filePath = path.resolve(req.file.path);
-      const media = MessageMedia.fromFilePath(filePath);
+      const media = await MessageMedia.fromFilePath(filePath);
       
-      // Send message with media
+      // Simulate typing for media messages
+      if (BULK_SEND_CONFIG.TYPING_INDICATOR) {
+        const chat = await client.getChatById(chatId);
+        await chat.sendStateTyping();
+        await new Promise((res) => setTimeout(res, 2000));
+        await chat.clearState();
+      }
+
       await client.sendMessage(chatId, media, {
         caption: message || ""
       });
     } else {
-      // Validate text message exists
       if (!message || typeof message !== 'string' || message.trim() === '') {
         return res.status(400).json({
           success: false,
@@ -67,7 +269,14 @@ router.post("/send", upload.single("image"), async (req, res) => {
         });
       }
       
-      // Send plain text message
+      // Simulate typing for text messages
+      if (BULK_SEND_CONFIG.TYPING_INDICATOR) {
+        const chat = await client.getChatById(chatId);
+        await chat.sendStateTyping();
+        await new Promise((res) => setTimeout(res, 1000 + Math.random() * 2000));
+        await chat.clearState();
+      }
+
       await client.sendMessage(chatId, message);
     }
 
@@ -82,10 +291,9 @@ router.post("/send", upload.single("image"), async (req, res) => {
       message: "🚫 Failed to send message: " + err.message 
     });
   } finally {
-    // Cleanup uploaded files in all cases
-    if (filePath && fs.existsSync(filePath)) {
+    if (filePath) {
       try {
-        fs.unlinkSync(filePath);
+        await fs.unlink(filePath).catch(() => {});
       } catch (unlinkErr) {
         console.error("❌ Failed to delete temp file:", unlinkErr.message);
       }
