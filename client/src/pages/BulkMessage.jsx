@@ -31,6 +31,19 @@ const BulkMessageSender = () => {
   const resultsRef = useRef(null);
   const fileInputRef = useRef(null);
 
+  // CMS Integration state
+  const [targetMode, setTargetMode] = useState('manual'); // 'manual', 'labels', 'groups', 'customers'
+  const [labels, setLabels] = useState([]);
+  const [customerGroups, setCustomerGroups] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [selectedLabels, setSelectedLabels] = useState([]);
+  const [selectedGroups, setSelectedGroups] = useState([]);
+  const [selectedCustomers, setSelectedCustomers] = useState([]);
+  const [cmsFilters, setCmsFilters] = useState({
+    status: 'all',
+    search: ''
+  });
+
   useEffect(() => {
     fetchTemplates();
   }, []);
@@ -263,7 +276,7 @@ const BulkMessageSender = () => {
 
   return (
     <>
-      <style jsx>{`
+      <style>{`
         .bulk-dashboard {
           background: var(--green-50);
           min-height: 100%;

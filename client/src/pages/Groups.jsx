@@ -1,53 +1,171 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const Groups = () => {
   const [groups, setGroups] = useState([]);
+  const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [members, setMembers] = useState([]);
-  const [filteredMembers, setFilteredMembers] = useState([]);
-  const [selectedGroup, setSelectedGroup] = useState(null);
-  const [extractingId, setExtractingId] = useState(null);
-  const [selectedMembers, setSelectedMembers] = useState(new Set());
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectAll, setSelectAll] = useState(false);
-  const [groupStats, setGroupStats] = useState({
-    totalGroups: 0,
-    totalMembers: 0,
-    largestGroup: 0
+  const [showModal, setShowModal] = useState(false);
+  const [modalType, setModalType] = useState('add'); // add, edit, members
+  const [currentGroup, setCurrentGroup] = useState(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    type: "manual"
   });
-  const [whatsappStatus, setWhatsappStatus] = useState("initializing");
+  
+  // For member management
+  const [groupMembers, setGroupMembers] = useState([]);
+  const [availableCustomers, setAvailableCustomers] = useState([]);
+  const [selectedCustomers, setSelectedCustomers] = useState([]);
+
+  const fetchGroups = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API_BASE_URL}/api/customer-groups`);
+      setGroups(response.data);
+    } catch (error) {
+      console.error("Error fetching groups:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchCustomers = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/api/customers`);
+      setCustomers(response.data.customers || []);
+    } catch (error) {
+      console.error("Error fetching customers:", error);
+    }
+  }, []);
 
   useEffect(() => {
     fetchGroups();
-  }, []);
+    fetchCustomers();
+  }, [fetchGroups, fetchCustomers]);
 
-  const fetchGroups = async () => {
+  const handleAddGroup = () => {
+    setFormData({
+      name: "",
+      description: "",
+      type: "manual"
+    });
+    setCurrentGroup(null);
+    setModalType('add');
+    setShowModal(true);
+  };
+
+  const handleEditGroup = (group) => {
+    setFormData({
+      name: group.name,
+      description: group.description || "",
+      type: group.type
+    });
+    setCurrentGroup(group);
+    setModalType('edit');
+    setShowModal(true);
+  };
+
+  const handleManageMembers = async (group) => {
+    setCurrentGroup(group);
+    setModalType('members');
+    
     try {
-      // First check if WhatsApp is authenticated
-      const authRes = await axios.get(`${API_BASE_URL}/`);
-      console.log("WhatsApp Status:", authRes.data);
-      setWhatsappStatus(authRes.data.status);
+      // Fetch current members
+      const membersResponse = await axios.get(`${API_BASE_URL}/api/customer-groups/${group.id}/members`);
+      setGroupMembers(membersResponse.data);
       
-      if (authRes.data.status !== "authenticated") {
-        console.warn("WhatsApp not authenticated, status:", authRes.data.status);
-        setGroups([]);
-        setLoading(false);
-        return;
+      // Filter available customers (not in this group)
+      const memberIds = membersResponse.data.map(member => member.id);
+      const available = customers.filter(customer => !memberIds.includes(customer.id));
+      setAvailableCustomers(available);
+      
+      setShowModal(true);
+    } catch (error) {
+      console.error("Error fetching group members:", error);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    try {
+      if (modalType === 'add') {
+        await axios.post(`${API_BASE_URL}/api/customer-groups`, formData);
+      } else if (modalType === 'edit') {
+        await axios.put(`${API_BASE_URL}/api/customer-groups/${currentGroup.id}`, formData);
       }
+      
+      setShowModal(false);
+      fetchGroups();
+    } catch (error) {
+      console.error("Error saving group:", error);
+      alert("Error saving group: " + (error.response?.data?.error || error.message));
+    }
+  };
 
-      const res = await axios.get(`${API_BASE_URL}/api/groups/all`);
-      console.log("Groups API Response:", res.data);
-      setGroups(res.data);
+  const handleDeleteGroup = async (groupId) => {
+    if (window.confirm("Are you sure you want to delete this group? This will remove all members.")) {
+      try {
+        await axios.delete(`${API_BASE_URL}/api/customer-groups/${groupId}`);
+        fetchGroups();
+      } catch (error) {
+        console.error("Error deleting group:", error);
+        alert("Error deleting group: " + (error.response?.data?.error || error.message));
+      }
+    }
+  };
 
-      // Calculate stats
-      const totalMembers = res.data.reduce((sum, group) => sum + group.participants, 0);
-      const largestGroup = Math.max(...res.data.map(group => group.participants), 0);
-      setGroupStats({
-        totalGroups: res.data.length,
-        totalMembers,
+  const handleAddMembers = async () => {
+    if (selectedCustomers.length === 0) return;
+    
+    try {
+      await axios.post(`${API_BASE_URL}/api/customer-groups/${currentGroup.id}/members`, {
+        customer_ids: selectedCustomers
+      });
+      
+      // Refresh member list
+      await handleManageMembers(currentGroup);
+      setSelectedCustomers([]);
+    } catch (error) {
+      console.error("Error adding members:", error);
+      alert("Error adding members: " + (error.response?.data?.error || error.message));
+    }
+  };
+
+  const handleRemoveMember = async (customerId) => {
+    if (window.confirm("Remove this customer from the group?")) {
+      try {
+        await axios.delete(`${API_BASE_URL}/api/customer-groups/${currentGroup.id}/members/${customerId}`);
+        
+        // Refresh member list
+        await handleManageMembers(currentGroup);
+        fetchGroups(); // Refresh group counts
+      } catch (error) {
+        console.error("Error removing member:", error);
+        alert("Error removing member: " + (error.response?.data?.error || error.message));
+      }
+    }
+  };
+
+  const getGroupTypeIcon = (type) => {
+    switch (type) {
+      case 'system': return '⚙️';
+      case 'automatic': return '🤖';
+      default: return '👥';
+    }
+  };
+
+  const getGroupTypeColor = (type) => {
+    switch (type) {
+      case 'system': return '#6b7280';
+      case 'automatic': return '#3b82f6';
+      default: return '#16a34a';
+    }
+  };
         largestGroup
       });
     } catch (error) {
@@ -146,7 +264,7 @@ const Groups = () => {
 
   return (
     <>
-      <style jsx>{`
+      <style>{`
         .groups-container {
           background: #f8fafc;
           min-height: 100vh;

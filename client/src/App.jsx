@@ -5,9 +5,15 @@ import Login from "./pages/Login";
 
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import BulkMessage from "./pages/BulkMessage"; // <- real component
+import EnhancedBulkMessage from "./pages/EnhancedBulkMessage"; // <- enhanced CMS integrated component
+import Customers from "./pages/Customers"; // <- customers component
+import Labels from "./pages/Labels"; // <- labels component
+import CustomerGroups from "./pages/CustomerGroups"; // <- customer groups component
+import Reminders from "./pages/Reminders"; // <- reminders component
+import ImportExport from "./pages/ImportExport"; // <- import/export component
+import Analytics from "./pages/Analytics"; // <- analytics dashboard component
 import ExtractMembers from "./pages/ExtractMembers"; // <- real component
-import Groups from "./pages/Groups"; // <- real component
+import WhatsAppGroups from "./pages/WhatsAppGroups"; // <- whatsapp groups component
 import SendMessage from "./pages/SendMessage"; // <- real component
 import Templates from "./pages/Templates"; // <- templates component
 
@@ -20,9 +26,15 @@ function App() {
           <DashboardLayout>
             <Routes>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/bulk-message" element={<BulkMessage />} />
+              <Route path="/customers" element={<Customers />} />
+              <Route path="/labels" element={<Labels />} />
+              <Route path="/customer-groups" element={<CustomerGroups />} />
+              <Route path="/reminders" element={<Reminders />} />
+              <Route path="/import-export" element={<ImportExport />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/bulk-message" element={<EnhancedBulkMessage />} />
               <Route path="/send-message" element={<SendMessage />} />
-              <Route path="/groups" element={<Groups />} />
+              <Route path="/groups" element={<WhatsAppGroups />} />
               <Route path="/extract-members" element={<ExtractMembers />} />
               <Route path="/templates" element={<Templates />} />
             </Routes>

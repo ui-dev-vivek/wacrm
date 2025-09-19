@@ -60,7 +60,7 @@ const Login = () => {
 
   return (
     <>
-      <style jsx>{`
+      <style>{`
         .login-container {
           background: linear-gradient(135deg, #22c55e 0%, #16a34a 50%, #15803d 100%);
           min-height: 100vh;

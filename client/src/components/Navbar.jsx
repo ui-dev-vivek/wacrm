@@ -67,7 +67,7 @@ const Navbar = () => {
 
   return (
     <>
-      <style jsx>{`
+      <style>{`
         .modern-navbar {
           background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
           backdrop-filter: blur(20px);
@@ -197,6 +197,42 @@ const Navbar = () => {
                 🏠 Dashboard
               </Link>
               <Link
+                to="/customers"
+                className={`nav-link-custom ${location.pathname === '/customers' ? 'active' : ''}`}
+              >
+                👤 Customers
+              </Link>
+              <Link
+                to="/labels"
+                className={`nav-link-custom ${location.pathname === '/labels' ? 'active' : ''}`}
+              >
+                🏷️ Labels
+              </Link>
+              <Link
+                to="/customer-groups"
+                className={`nav-link-custom ${location.pathname === '/customer-groups' ? 'active' : ''}`}
+              >
+                👥 CMS Groups
+              </Link>
+              <Link
+                to="/reminders"
+                className={`nav-link-custom ${location.pathname === '/reminders' ? 'active' : ''}`}
+              >
+                ⏰ Reminders
+              </Link>
+              <Link
+                to="/import-export"
+                className={`nav-link-custom ${location.pathname === '/import-export' ? 'active' : ''}`}
+              >
+                📊 Import/Export
+              </Link>
+              <Link
+                to="/analytics"
+                className={`nav-link-custom ${location.pathname === '/analytics' ? 'active' : ''}`}
+              >
+                📈 Analytics
+              </Link>
+              <Link
                 to="/bulk-message"
                 className={`nav-link-custom ${location.pathname === '/bulk-message' ? 'active' : ''}`}
               >
@@ -212,7 +248,7 @@ const Navbar = () => {
                 to="/groups"
                 className={`nav-link-custom ${location.pathname === '/groups' ? 'active' : ''}`}
               >
-                👥 Groups
+                � WhatsApp Groups
               </Link>
               <Link
                 to="/templates"

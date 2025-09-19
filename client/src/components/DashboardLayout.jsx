@@ -76,6 +76,12 @@ const DashboardLayout = ({ children }) => {
       description: "Overview & Analytics"
     },
     {
+      path: "/customers",
+      icon: "👤",
+      title: "Customers",
+      description: "Customer Management"
+    },
+    {
       path: "/send-message",
       icon: "📨",
       title: "Send Message",
@@ -91,7 +97,7 @@ const DashboardLayout = ({ children }) => {
       path: "/groups",
       icon: "👥",
       title: "Groups",
-      description: "Manage Groups"
+      description: "WhatsApp Groups"
     },
     {
       path: "/extract-members",
@@ -109,7 +115,7 @@ const DashboardLayout = ({ children }) => {
 
   return (
     <>
-      <style jsx>{`
+      <style>{`
         .dashboard-layout {
           display: flex;
           min-height: 100vh;
