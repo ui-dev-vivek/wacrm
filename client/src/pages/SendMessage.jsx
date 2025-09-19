@@ -228,532 +228,303 @@ const SendMessage = () => {
   };
 
   return (
-    <>
-      <style jsx>{`
-        .send-message-container {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-          min-height: 100vh;
-          padding: 2rem 0;
-          position: relative;
-          overflow: hidden;
-        }
+    <div className="page-container">
+      {/* Page Header */}
+      <div className="page-header fade-in">
+        <h1 className="page-title">Send WhatsApp Message</h1>
+        <p className="page-subtitle">Send personalized messages with attachments to any WhatsApp number</p>
+      </div>
 
-        .send-message-container::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'%3E%3Cdefs%3E%3CradialGradient id='a' cx='50%25' cy='50%25'%3E%3Cstop offset='0%25' stop-color='rgba(255,255,255,0.1)'/%3E%3Cstop offset='100%25' stop-color='rgba(255,255,255,0)'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='300' cy='300' r='200' fill='url(%23a)'/%3E%3Ccircle cx='700' cy='700' r='300' fill='url(%23a)'/%3E%3Ccircle cx='500' cy='150' r='150' fill='url(%23a)'/%3E%3C/svg%3E");
-          pointer-events: none;
-          animation: float 25s ease-in-out infinite;
-        }
-
-        @keyframes float {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-30px) rotate(180deg); }
-        }
-
-        .main-card {
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(20px);
-          border-radius: 30px;
-          box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.1);
-          border: none;
-          overflow: hidden;
-          position: relative;
-          z-index: 1;
-          max-width: 800px;
-          margin: 0 auto;
-        }
-
-        .card-header-custom {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-          color: white;
-          padding: 3rem 2rem;
-          border: none;
-          position: relative;
-          overflow: hidden;
-          text-align: center;
-        }
-
-        .card-header-custom::before {
-          content: '';
-          position: absolute;
-          top: -50%;
-          left: -50%;
-          width: 200%;
-          height: 200%;
-          background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
-          animation: shine 4s ease-in-out infinite;
-        }
-
-        @keyframes shine {
-          0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-          50% { transform: translateX(100%) translateY(100%) rotate(45deg); }
-          100% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-        }
-
-        .form-control-custom {
-          border-radius: 15px;
-          border: 2px solid rgba(102, 126, 234, 0.1);
-          padding: 15px 20px;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          background: rgba(255, 255, 255, 0.9);
-          backdrop-filter: blur(10px);
-          font-size: 16px;
-          line-height: 1.5;
-        }
-
-        .form-control-custom:focus {
-          border-color: #667eea;
-          box-shadow: 0 0 0 0.3rem rgba(102, 126, 234, 0.15), 0 10px 30px rgba(102, 126, 234, 0.2);
-          transform: translateY(-2px);
-          background: rgba(255, 255, 255, 0.95);
-        }
-
-        .form-control-custom:hover:not(:focus) {
-          border-color: rgba(102, 126, 234, 0.3);
-          transform: translateY(-1px);
-        }
-
-        .form-section {
-          background: rgba(255, 255, 255, 0.8);
-          backdrop-filter: blur(20px);
-          border-radius: 20px;
-          padding: 2rem;
-          margin-bottom: 2rem;
-          border: 1px solid rgba(102, 126, 234, 0.1);
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .form-section:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
-        }
-
-        .template-select {
-          background: rgba(255, 255, 255, 0.9);
-          backdrop-filter: blur(10px);
-          border-radius: 15px;
-          border: 2px solid rgba(102, 126, 234, 0.1);
-          padding: 1rem 1.5rem;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .template-select:focus {
-          border-color: #667eea;
-          box-shadow: 0 0 0 0.3rem rgba(102, 126, 234, 0.15);
-          transform: translateY(-2px);
-        }
-
-        .file-upload-area {
-          border: 2px dashed rgba(102, 126, 234, 0.3);
-          border-radius: 20px;
-          padding: 2.5rem;
-          text-align: center;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          background: rgba(102, 126, 234, 0.02);
-          position: relative;
-          overflow: hidden;
-          cursor: pointer;
-        }
-
-        .file-upload-area:hover {
-          border-color: #667eea;
-          background: rgba(102, 126, 234, 0.05);
-          transform: translateY(-3px);
-          box-shadow: 0 10px 30px rgba(102, 126, 234, 0.1);
-        }
-
-        .file-upload-area.dragover {
-          border-color: #667eea;
-          background: rgba(102, 126, 234, 0.1);
-          transform: scale(1.02);
-        }
-
-        .btn-primary-custom {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-          border: none;
-          border-radius: 50px;
-          padding: 18px 3rem;
-          font-weight: 700;
-          font-size: 1.2rem;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-          position: relative;
-          overflow: hidden;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-          width: 100%;
-        }
-
-        .btn-primary-custom:hover {
-          transform: translateY(-3px) scale(1.02);
-          box-shadow: 0 20px 40px rgba(102, 126, 234, 0.6);
-        }
-
-        .btn-primary-custom::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: -100%;
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-          transition: left 0.6s;
-        }
-
-        .btn-primary-custom:hover::before {
-          left: 100%;
-        }
-
-        .preview-card {
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(20px);
-          border-radius: 20px;
-          border: 1px solid rgba(102, 126, 234, 0.1);
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-          overflow: hidden;
-          transition: all 0.3s ease;
-        }
-
-        .preview-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
-        }
-
-        .alert-custom {
-          border: none;
-          border-radius: 15px;
-          padding: 1.5rem;
-          margin-top: 1.5rem;
-          backdrop-filter: blur(10px);
-          animation: slideInUp 0.5s ease;
-        }
-
-        .alert-success-custom {
-          background: linear-gradient(135deg, rgba(25, 135, 84, 0.9) 0%, rgba(67, 233, 123, 0.9) 100%);
-          color: white;
-        }
-
-        .alert-danger-custom {
-          background: linear-gradient(135deg, rgba(220, 53, 69, 0.9) 0%, rgba(255, 107, 107, 0.9) 100%);
-          color: white;
-        }
-
-        .fade-in {
-          animation: fadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(30px) scale(0.95); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        @keyframes slideInUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .pulse {
-          animation: pulse 2s ease-in-out infinite;
-        }
-
-        @keyframes pulse {
-          0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.05); }
-        }
-
-        .section-icon {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          width: 50px;
-          height: 50px;
-          border-radius: 15px;
-          font-size: 1.5rem;
-          margin-right: 1rem;
-          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        /* Mobile Responsiveness */
-        @media (max-width: 768px) {
-          .send-message-container {
-            padding: 1rem;
-          }
-          
-          .main-card {
-            margin: 0 0.5rem;
-            border-radius: 25px;
-          }
-          
-          .card-header-custom {
-            padding: 2rem 1.5rem;
-          }
-          
-          .form-section {
-            padding: 1.5rem;
-          }
-          
-          .btn-primary-custom {
-            padding: 15px 2rem;
-            font-size: 1rem;
-          }
-        }
-      `}</style>
-
-      <div className="send-message-container">
-        <div className="container">
-          <div className="main-card fade-in">
-            <div className="card-header-custom">
-              <div className="d-flex align-items-center justify-content-center mb-3">
-                <div className="section-icon" style={{ background: 'rgba(255, 255, 255, 0.2)' }}>
-                  📨
+      <form onSubmit={handleSubmit} className="fade-in">
+        <div className="dashboard-grid-2">
+          {/* Form Section */}
+          <div className="space-y-4">
+            {/* Phone Number Section */}
+            <div className="form-section">
+              <div className="form-section-header">
+                <div className="form-section-icon" style={{ background: 'var(--primary-gradient)' }}>
+                  <span className="text-white">📱</span>
                 </div>
                 <div>
-                  <h1 className="h2 mb-0 fw-bold">Send WhatsApp Message</h1>
-                  <p className="mb-0 opacity-90">Send personalized messages with attachments</p>
+                  <h3 className="form-section-title">WhatsApp Number</h3>
+                  <p className="form-section-subtitle">Enter recipient's WhatsApp number</p>
+                </div>
+              </div>
+
+              <div className="mb-3">
+                <input
+                  type="tel"
+                  name="number"
+                  className={`form-control form-control-modern ${formData.number && !isValidNumber(formData.number) ? "is-invalid" : ""}`}
+                  value={formData.number}
+                  placeholder="🇮🇳 919876543210 or +919876543210"
+                  onChange={handleInputChange}
+                  maxLength="12"
+                />
+                {formData.number && !isValidNumber(formData.number) && (
+                  <div className="invalid-feedback mt-2">
+                    ⚠️ Please enter a valid 10-digit Indian number with 91 or +91 prefix
+                  </div>
+                )}
+              </div>
+
+              <div className="p-3 rounded-3" style={{ background: 'rgba(102, 126, 234, 0.05)' }}>
+                <small className="text-muted">
+                  💡 <strong>Formats accepted:</strong> 919876543210, +919876543210, or just the 10-digit number
+                </small>
+              </div>
+            </div>
+
+            {/* Template Selection Section */}
+            <div className="form-section">
+              <div className="form-section-header">
+                <div className="form-section-icon" style={{ background: 'var(--secondary-gradient)' }}>
+                  <span className="text-white">📝</span>
+                </div>
+                <div>
+                  <h3 className="form-section-title">Message Template</h3>
+                  <p className="form-section-subtitle">Choose from saved templates or create new</p>
+                </div>
+              </div>
+
+              <select
+                value={selectedTemplate}
+                onChange={(e) => handleTemplateSelect(e.target.value)}
+                className="form-select form-control-modern mb-4"
+              >
+                <option value="">🆕 Create new message or select template...</option>
+                {templates.map((template) => (
+                  <option key={template.id} value={template.id}>
+                    📋 {template.name} - {template.category}
+                  </option>
+                ))}
+              </select>
+
+              {showVariables && Object.keys(templateVariables).length > 0 && (
+                <div className="alert-modern alert-info-modern fade-in">
+                  <div className="d-flex align-items-center mb-3">
+                    <span className="me-2 fs-4">🎯</span>
+                    <h6 className="mb-0 fw-bold">Template Variables</h6>
+                  </div>
+                  {Object.keys(templateVariables).map((varName) => (
+                    <div key={varName} className="mb-3">
+                      <label className="form-label small fw-semibold text-muted">
+                        🏷️ {varName.toUpperCase()}:
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control form-control-modern"
+                        value={templateVariables[varName]}
+                        onChange={(e) => handleVariableChange(varName, e.target.value)}
+                        placeholder={`Enter value for {${varName}}`}
+                      />
+                    </div>
+                  ))}
+                  <small className="text-muted">
+                    💡 <strong>Personalize:</strong> Fill in these variables to customize your message
+                  </small>
+                </div>
+              )}
+            </div>
+
+            {/* Message Composition Section */}
+            <div className="form-section">
+              <div className="form-section-header">
+                <div className="form-section-icon" style={{ background: 'var(--success-gradient)' }}>
+                  <span className="text-white">💬</span>
+                </div>
+                <div>
+                  <h3 className="form-section-title">Message Content</h3>
+                  <p className="form-section-subtitle">Compose your personalized message</p>
+                </div>
+              </div>
+
+              <div className="mb-3">
+                <textarea
+                  name="message"
+                  value={formData.message}
+                  onChange={handleInputChange}
+                  className="form-control form-control-modern"
+                  rows={8}
+                  placeholder="✍️ Type your message here... You can use emojis, line breaks, and special characters!"
+                  required
+                />
+                <div className="mt-2">
+                  <small className="text-muted">
+                    📊 {formData.message.length} characters
+                  </small>
                 </div>
               </div>
             </div>
 
-            <div className="card-body p-4">
-
-              <form onSubmit={handleSubmit}>
-                {/* Phone Number Section */}
-                <div className="form-section">
-                  <div className="d-flex align-items-center mb-4">
-                    <div className="section-icon" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-                      <span className="text-white">📱</span>
-                    </div>
-                    <div>
-                      <label className="form-label fw-bold mb-0">WhatsApp Number</label>
-                      <small className="text-muted d-block">Enter recipient's WhatsApp number</small>
-                    </div>
-                  </div>
-                  <input
-                    type="tel"
-                    name="number"
-                    className={`form-control form-control-custom ${formData.number && !isValidNumber(formData.number) ? "is-invalid" : ""}`}
-                    value={formData.number}
-                    placeholder="🇮🇳 919876543210 or +919876543210"
-                    onChange={handleInputChange}
-                    maxLength="12"
-                  />
-                  {formData.number && !isValidNumber(formData.number) && (
-                    <div className="invalid-feedback mt-2">
-                      ⚠️ Please enter a valid 10-digit Indian number with 91 or +91 prefix
-                    </div>
-                  )}
-                  <div className="mt-3 p-3 rounded-3" style={{ background: 'rgba(102, 126, 234, 0.05)' }}>
-                    <small className="text-muted">
-                      💡 <strong>Formats accepted:</strong> 919876543210, +919876543210, or just the 10-digit number
-                    </small>
-                  </div>
+            {/* File Upload Section */}
+            <div className="form-section">
+              <div className="form-section-header">
+                <div className="form-section-icon" style={{ background: 'var(--warning-gradient)' }}>
+                  <span className="text-white">📎</span>
                 </div>
-
-                {/* Template Selection Section */}
-                <div className="form-section">
-                  <div className="d-flex align-items-center mb-4">
-                    <div className="section-icon" style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}>
-                      <span className="text-white">📝</span>
-                    </div>
-                    <div>
-                      <label className="form-label fw-bold mb-0">Message Template</label>
-                      <small className="text-muted d-block">Choose from saved templates or create new</small>
-                    </div>
-                  </div>
-
-                  <select
-                    value={selectedTemplate}
-                    onChange={(e) => handleTemplateSelect(e.target.value)}
-                    className="form-select template-select mb-4"
-                  >
-                    <option value="">🆕 Create new message or select template...</option>
-                    {templates.map((template) => (
-                      <option key={template.id} value={template.id}>
-                        📋 {template.name} - {template.category}
-                      </option>
-                    ))}
-                  </select>
-
-                  {showVariables && Object.keys(templateVariables).length > 0 && (
-                    <div className="alert border-0 mb-4 fade-in" style={{
-                      background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(240, 147, 251, 0.1) 100%)',
-                      borderRadius: '15px'
-                    }}>
-                      <div className="d-flex align-items-center mb-3">
-                        <span className="me-2 fs-4">🎯</span>
-                        <h6 className="mb-0 fw-bold">Template Variables</h6>
-                      </div>
-                      {Object.keys(templateVariables).map((varName) => (
-                        <div key={varName} className="mb-3">
-                          <label className="form-label small fw-semibold text-muted">
-                            🏷️ {varName.toUpperCase()}:
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control form-control-custom"
-                            value={templateVariables[varName]}
-                            onChange={(e) => handleVariableChange(varName, e.target.value)}
-                            placeholder={`Enter value for {${varName}}`}
-                          />
-                        </div>
-                      ))}
-                      <small className="text-muted">
-                        💡 <strong>Personalize:</strong> Fill in these variables to customize your message
-                      </small>
-                    </div>
-                  )}
+                <div>
+                  <h3 className="form-section-title">File Attachment</h3>
+                  <p className="form-section-subtitle">Optional: Attach image or PDF (max 5MB)</p>
                 </div>
+              </div>
 
-                {/* Message Composition Section */}
-                <div className="form-section">
-                  <div className="d-flex align-items-center mb-4">
-                    <div className="section-icon" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-                      <span className="text-white">💬</span>
+              <div className="file-upload-zone" onClick={() => fileInputRef.current?.click()}>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  className="d-none"
+                  accept="image/*,.pdf"
+                  onChange={handleFileChange}
+                />
+
+                {!formData.file ? (
+                  <div className="text-center">
+                    <div className="mb-3" style={{ fontSize: '3rem' }}>📎</div>
+                    <h5 className="mb-2">Click or Drop Files Here</h5>
+                    <p className="text-muted mb-0">
+                      Supports: JPEG, PNG, GIF, PDF • Max 5MB
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-center">
+                    <div className="mb-3" style={{ fontSize: '3rem' }}>✅</div>
+                    <h6 className="mb-2">{formData.file.name}</h6>
+                    <p className="text-muted mb-3">{(formData.file.size / 1024 / 1024).toFixed(2)} MB</p>
+                    <button
+                      type="button"
+                      className="btn btn-outline-danger btn-sm"
+                      onClick={handleRemoveFile}
+                    >
+                      🗑️ Remove File
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Send Button */}
+            <div className="form-section text-center">
+              <button
+                type="submit"
+                className="btn-modern btn-primary-modern w-100"
+                disabled={status.loading}
+                style={{ padding: 'var(--space-md) var(--space-xl)', fontSize: '1.1rem' }}
+              >
+                {status.loading ? (
+                  <>
+                    <div className="loading-spinner me-2"></div>
+                    <span>📤 Sending Message...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="me-2">🚀</span>
+                    Send Message
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Status Messages */}
+            {status.success && (
+              <div className="alert-modern alert-success-modern fade-in">
+                <span>✅</span>
+                <strong>{status.success}</strong>
+              </div>
+            )}
+
+            {status.error && (
+              <div className="alert-modern alert-danger-modern fade-in">
+                <span>❌</span>
+                <strong>{status.error}</strong>
+              </div>
+            )}
+          </div>
+
+          {/* Preview Section */}
+          <div className="space-y-4">
+            {preview.image && (
+              <div className="card-modern fade-in">
+                <div className="card-body p-4">
+                  <div className="section-header">
+                    <div className="section-icon" style={{ background: 'var(--info-gradient)' }}>
+                      <span className="text-white">🖼️</span>
                     </div>
                     <div>
-                      <label className="form-label fw-bold mb-0">Message Content</label>
-                      <small className="text-muted d-block">Compose your personalized message</small>
+                      <h5 className="section-title">Image Preview</h5>
+                      <p className="section-subtitle">How your image will appear</p>
                     </div>
                   </div>
-
-                  <div className="textarea-wrapper">
-                    <textarea
-                      name="message"
-                      value={formData.message}
-                      onChange={handleInputChange}
-                      className="form-control form-control-custom message-textarea"
-                      rows={8}
-                      placeholder="✍️ Type your message here... You can use emojis, line breaks, and special characters!"
-                      required
+                  <div className="text-center">
+                    <img
+                      src={preview.image}
+                      alt="Preview"
+                      className="img-fluid rounded shadow-hover"
+                      style={{ maxHeight: "300px", maxWidth: "100%" }}
                     />
-                    <div className="textarea-counter">
-                      <small className="text-muted">
-                        📊 {formData.message.length} characters
-                      </small>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {preview.message && (
+              <div className="card-modern fade-in">
+                <div className="card-body p-4">
+                  <div className="section-header">
+                    <div className="section-icon" style={{ background: 'var(--primary-gradient)' }}>
+                      <span className="text-white">👁️</span>
                     </div>
+                    <div>
+                      <h5 className="section-title">Message Preview</h5>
+                      <p className="section-subtitle">How your message will appear</p>
+                    </div>
+                  </div>
+                  <div className="message-preview">
+                    <p className="mb-0" style={{ whiteSpace: "pre-line" }}>
+                      {preview.message}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Quick Tips */}
+            <div className="card-modern fade-in">
+              <div className="card-body p-4">
+                <div className="section-header">
+                  <div className="section-icon" style={{ background: 'var(--warning-gradient)' }}>
+                    <span className="text-white">💡</span>
+                  </div>
+                  <div>
+                    <h5 className="section-title">Quick Tips</h5>
+                    <p className="section-subtitle">Best practices for messaging</p>
                   </div>
                 </div>
 
-                <div className="mb-4">
-                  <label className="form-label fw-semibold">
-                    Attach File <span className="text-muted">(optional, max 5MB)</span>
-                  </label>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    className="form-control"
-                    accept="image/*,.pdf"
-                    onChange={handleFileChange}
-                  />
-                  {formData.file && (
-                    <div className="mt-2">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-danger"
-                        onClick={handleRemoveFile}
-                      >
-                        Remove File
-                      </button>
-                    </div>
-                  )}
-                  {preview.image && (
-                    <div className="mt-3">
-                      <label className="form-label">Preview:</label>
-                      <div className="border rounded p-2 bg-light text-center">
-                        <img
-                          src={preview.image}
-                          alt="Preview"
-                          className="img-fluid rounded"
-                          style={{ maxHeight: "300px" }}
-                        />
-                      </div>
-                    </div>
-                  )}
-                  {formData.file && !preview.image && (
-                    <div className="mt-2">
-                      <span className="badge bg-info">File attached: {formData.file.name}</span>
-                    </div>
-                  )}
-                </div>
-
-                {preview.message && (
-                  <div className="form-section">
-                    <div className="d-flex align-items-center mb-4">
-                      <div className="section-icon" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-                        <span className="text-white">👁️</span>
-                      </div>
-                      <div>
-                        <label className="form-label fw-bold mb-0">Message Preview</label>
-                        <small className="text-muted d-block">How your message will appear</small>
-                      </div>
-                    </div>
-                    <div className="preview-card">
-                      <div className="whatsapp-message-preview">
-                        <p className="mb-0" style={{ whiteSpace: "pre-line" }}>
-                          {preview.message}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Send Button */}
-                <div className="form-section text-center">
-                  <button
-                    type="submit"
-                    className="btn btn-send-message"
-                    disabled={status.loading}
-                  >
-                    {status.loading ? (
-                      <>
-                        <div className="spinner-border spinner-border-sm me-2"></div>
-                        <span>📤 Sending Message...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="me-2">🚀</span>
-                        Send Message
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {status.error && (
-                  <div className="alert alert-danger mt-3">
-                    <i className="bi bi-exclamation-triangle-fill me-2" />
-                    {status.error}
-                  </div>
-                )}
-
-                {status.success && (
-                  <div className="alert alert-success-custom mt-4 fade-in">
-                    <div className="d-flex align-items-center">
-                      <span className="me-2 fs-4">✅</span>
-                      <strong>{status.success}</strong>
-                    </div>
-                  </div>
-                )}
-
-                {status.error && (
-                  <div className="alert alert-danger-custom mt-4 fade-in">
-                    <div className="d-flex align-items-center">
-                      <span className="me-2 fs-4">❌</span>
-                      <strong>{status.error}</strong>
-                    </div>
-                  </div>
-                )}
-              </form>
+                <ul className="list-unstyled">
+                  <li className="mb-2">
+                    <span className="me-2">✅</span>
+                    <small>Use proper Indian mobile format with country code</small>
+                  </li>
+                  <li className="mb-2">
+                    <span className="me-2">✅</span>
+                    <small>Keep messages personal and relevant</small>
+                  </li>
+                  <li className="mb-2">
+                    <span className="me-2">✅</span>
+                    <small>Test with your own number first</small>
+                  </li>
+                  <li className="mb-2">
+                    <span className="me-2">✅</span>
+                    <small>Avoid spam-like content to prevent blocks</small>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </>
+      </form>
+    </div>
   );
 };
 

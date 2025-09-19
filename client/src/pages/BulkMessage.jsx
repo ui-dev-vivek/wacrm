@@ -262,165 +262,408 @@ const BulkMessageSender = () => {
   return (
     <>
       <style jsx>{`
-        .bulk-container {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-          min-height: 100vh;
-          padding: 2rem 0;
-          position: relative;
-          overflow: hidden;
+        .bulk-dashboard {
+          background: var(--green-50);
+          min-height: 100%;
+          padding: 0;
         }
 
-        .bulk-container::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><radialGradient id="a" cx="50%" cy="50%"><stop offset="0%" stop-color="rgba(255,255,255,0.1)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><circle cx="200" cy="200" r="300" fill="url(%23a)"/><circle cx="800" cy="600" r="400" fill="url(%23a)"/><circle cx="400" cy="800" r="200" fill="url(%23a)"/></svg>');
-          pointer-events: none;
-          animation: float 20s ease-in-out infinite;
-        }
-
-        @keyframes float {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-20px) rotate(180deg); }
-        }
-
-        .main-card {
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(20px);
-          border-radius: 25px;
-          box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.1);
-          border: none;
-          overflow: hidden;
-          position: relative;
-          z-index: 1;
-        }
-
-        .card-header-custom {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-          color: white;
-          padding: 2.5rem;
-          border: none;
-          position: relative;
-          overflow: hidden;
-        }
-
-        .card-header-custom::before {
-          content: '';
-          position: absolute;
-          top: -50%;
-          left: -50%;
-          width: 200%;
-          height: 200%;
-          background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
-          animation: shine 3s ease-in-out infinite;
-        }
-
-        @keyframes shine {
-          0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-          50% { transform: translateX(100%) translateY(100%) rotate(45deg); }
-          100% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-        }
-
-        .form-control-custom {
-          border-radius: 15px;
-          border: 2px solid rgba(102, 126, 234, 0.1);
-          padding: 15px 20px;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          background: rgba(255, 255, 255, 0.8);
-          backdrop-filter: blur(10px);
-          font-size: 16px;
-          line-height: 1.5;
-        }
-
-        .form-control-custom:focus {
-          border-color: #667eea;
-          box-shadow: 0 0 0 0.3rem rgba(102, 126, 234, 0.15), 0 10px 30px rgba(102, 126, 234, 0.2);
-          transform: translateY(-2px);
-          background: rgba(255, 255, 255, 0.95);
-        }
-
-        .form-control-custom:hover:not(:focus) {
-          border-color: rgba(102, 126, 234, 0.3);
-          transform: translateY(-1px);
-        }
-
-        .info-card {
-          background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-          border-radius: 20px;
-          color: white;
+        .dashboard-header {
+          background: white;
           padding: 1.5rem;
-          margin-bottom: 1rem;
-          position: relative;
-          overflow: hidden;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          cursor: pointer;
-          border: 1px solid rgba(255, 255, 255, 0.2);
+          margin-bottom: 1.5rem;
+          border-radius: var(--radius-lg);
+          box-shadow: var(--shadow-sm);
+          border: 1px solid var(--green-100);
         }
 
-        .info-card:hover {
-          transform: translateY(-5px) scale(1.02);
-          box-shadow: 0 20px 40px rgba(79, 172, 254, 0.3);
+        .header-content {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 1rem;
         }
 
-        .info-card::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: -100%;
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-          transition: left 0.6s;
+        .header-title {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
         }
 
-        .info-card:hover::before {
-          left: 100%;
+        .header-icon {
+          width: 48px;
+          height: 48px;
+          background: linear-gradient(135deg, var(--green-600) 0%, var(--green-700) 100%);
+          border-radius: var(--radius-lg);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.5rem;
+          color: white;
+          box-shadow: var(--shadow-sm);
         }
 
-        .info-card .card-number {
-          font-size: 2.5rem;
-          font-weight: 800;
-          text-shadow: 0 2px 10px rgba(0,0,0,0.2);
-          margin-bottom: 0.5rem;
+        .header-text h1 {
+          font-size: 1.75rem;
+          font-weight: 700;
+          color: var(--green-800);
+          margin: 0 0 0.25rem 0;
+        }
+
+        .header-text p {
+          color: var(--green-600);
+          margin: 0;
+          font-size: 0.9rem;
+        }
+
+        .quick-stats {
+          display: flex;
+          gap: 1rem;
+          align-items: center;
+        }
+
+        .stat-item {
+          text-align: center;
+          padding: 0.5rem 1rem;
+          background: var(--green-100);
+          border-radius: var(--radius-md);
+          min-width: 80px;
+        }
+
+        .stat-number {
+          font-size: 1.25rem;
+          font-weight: 700;
+          color: var(--green-700);
           display: block;
         }
 
-        .info-card .card-label {
-          font-size: 0.9rem;
-          opacity: 0.9;
-          font-weight: 500;
+        .stat-label {
+          font-size: 0.75rem;
+          color: var(--green-600);
           text-transform: uppercase;
-          letter-spacing: 1px;
+          letter-spacing: 0.5px;
         }
 
-        .progress-section {
-          background: rgba(255, 255, 255, 0.9);
-          backdrop-filter: blur(20px);
-          border-radius: 20px;
-          padding: 2rem;
-          margin: 2rem 0;
-          border: 1px solid rgba(102, 126, 234, 0.1);
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        .dashboard-grid {
+          display: grid;
+          grid-template-columns: 1fr 400px;
+          gap: 1.5rem;
+          margin-bottom: 1.5rem;
         }
 
-        .progress-bar-custom {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-          border-radius: 10px;
-          position: relative;
+        .main-panel {
+          background: white;
+          border-radius: var(--radius-lg);
+          box-shadow: var(--shadow-sm);
+          border: 1px solid var(--green-100);
           overflow: hidden;
         }
 
-        .progress-bar-custom::after {
+        .side-panel {
+          background: white;
+          border-radius: var(--radius-lg);
+          box-shadow: var(--shadow-sm);
+          border: 1px solid var(--green-100);
+          overflow: hidden;
+        }
+
+        .panel-header {
+          background: linear-gradient(135deg, var(--green-600) 0%, var(--green-700) 100%);
+          color: white;
+          padding: 1rem 1.5rem;
+          font-weight: 600;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .panel-content {
+          padding: 1.5rem;
+        }
+
+        .step-indicator {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 1rem;
+          margin-bottom: 2rem;
+          padding: 1rem;
+          background: var(--green-50);
+          border-radius: var(--radius-lg);
+          border: 1px solid var(--green-100);
+        }
+
+        .step {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.5rem 1rem;
+          border-radius: var(--radius-md);
+          font-size: 0.85rem;
+          font-weight: 500;
+          transition: all 0.2s ease;
+        }
+
+        .step.active {
+          background: var(--green-600);
+          color: white;
+        }
+
+        .step.completed {
+          background: var(--green-100);
+          color: var(--green-700);
+        }
+
+        .step-number {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.2);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.75rem;
+          font-weight: 600;
+        }
+
+        .step.active .step-number {
+          background: rgba(255, 255, 255, 0.9);
+          color: var(--green-600);
+        }
+
+        .step.completed .step-number {
+          background: var(--green-600);
+          color: white;
+        }
+
+        .form-group {
+          margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-weight: 600;
+          color: var(--green-800);
+          margin-bottom: 0.5rem;
+          font-size: 0.9rem;
+        }
+
+        .form-control-modern {
+          width: 100%;
+          border: 1px solid var(--green-200);
+          border-radius: var(--radius-md);
+          padding: 0.75rem;
+          font-size: 0.9rem;
+          transition: all 0.2s ease;
+          background: white;
+          resize: vertical;
+        }
+
+        .form-control-modern:focus {
+          outline: none;
+          border-color: var(--green-500);
+          box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+        }
+
+        .form-control-modern:hover:not(:focus) {
+          border-color: var(--green-300);
+        }
+
+        .textarea-large {
+          min-height: 120px;
+          font-family: inherit;
+        }
+
+        .file-upload-zone {
+          border: 2px dashed var(--green-300);
+          border-radius: var(--radius-lg);
+          padding: 2rem;
+          text-align: center;
+          transition: all 0.2s ease;
+          cursor: pointer;
+          background: var(--green-50);
+        }
+
+        .file-upload-zone:hover {
+          border-color: var(--green-500);
+          background: var(--green-100);
+        }
+
+        .file-upload-zone.drag-over {
+          border-color: var(--green-500);
+          background: var(--green-100);
+          transform: scale(1.02);
+        }
+
+        .upload-icon {
+          font-size: 2rem;
+          margin-bottom: 0.5rem;
+          color: var(--green-600);
+        }
+
+        .upload-text {
+          color: var(--green-700);
+          font-weight: 500;
+          margin-bottom: 0.25rem;
+        }
+
+        .upload-hint {
+          color: var(--green-600);
+          font-size: 0.8rem;
+        }
+
+        .template-selector {
+          background: var(--green-50);
+          border: 1px solid var(--green-200);
+          border-radius: var(--radius-lg);
+          padding: 1rem;
+          margin-bottom: 1rem;
+        }
+
+        .template-select {
+          width: 100%;
+          padding: 0.75rem;
+          border: 1px solid var(--green-200);
+          border-radius: var(--radius-md);
+          background: white;
+          font-size: 0.9rem;
+          transition: all 0.2s ease;
+        }
+
+        .template-select:focus {
+          outline: none;
+          border-color: var(--green-500);
+          box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+        }
+
+        .template-variables {
+          background: var(--yellow-50);
+          border: 1px solid var(--yellow-200);
+          border-radius: var(--radius-lg);
+          padding: 1rem;
+          margin-top: 1rem;
+        }
+
+        .variable-input {
+          margin-bottom: 0.75rem;
+        }
+
+        .variable-label {
+          font-size: 0.8rem;
+          font-weight: 500;
+          color: var(--yellow-800);
+          margin-bottom: 0.25rem;
+          display: block;
+        }
+
+        .progress-panel {
+          background: white;
+          border-radius: var(--radius-lg);
+          box-shadow: var(--shadow-sm);
+          border: 1px solid var(--green-100);
+          margin-bottom: 1.5rem;
+          overflow: hidden;
+        }
+
+        .progress-header {
+          background: linear-gradient(135deg, var(--blue-600) 0%, var(--blue-700) 100%);
+          color: white;
+          padding: 1rem 1.5rem;
+          font-weight: 600;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .progress-content {
+          padding: 1.5rem;
+        }
+
+        .progress-stats {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 1rem;
+          margin-bottom: 1.5rem;
+        }
+
+        .progress-stat {
+          text-align: center;
+          padding: 1rem;
+          background: var(--gray-50);
+          border-radius: var(--radius-md);
+          border: 1px solid var(--gray-200);
+        }
+
+        .progress-stat.success {
+          background: var(--green-50);
+          border-color: var(--green-200);
+        }
+
+        .progress-stat.danger {
+          background: var(--red-50);
+          border-color: var(--red-200);
+        }
+
+        .progress-stat.info {
+          background: var(--blue-50);
+          border-color: var(--blue-200);
+        }
+
+        .stat-value {
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: var(--gray-800);
+          display: block;
+          margin-bottom: 0.25rem;
+        }
+
+        .progress-stat.success .stat-value {
+          color: var(--green-700);
+        }
+
+        .progress-stat.danger .stat-value {
+          color: var(--red-700);
+        }
+
+        .progress-stat.info .stat-value {
+          color: var(--blue-700);
+        }
+
+        .stat-text {
+          font-size: 0.75rem;
+          color: var(--gray-600);
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          font-weight: 500;
+        }
+
+        .progress-bar-container {
+          background: var(--gray-200);
+          border-radius: var(--radius-lg);
+          height: 8px;
+          overflow: hidden;
+          margin-bottom: 1rem;
+        }
+
+        .progress-bar-fill {
+          background: linear-gradient(135deg, var(--green-600) 0%, var(--green-700) 100%);
+          height: 100%;
+          border-radius: var(--radius-lg);
+          transition: width 0.3s ease;
+          position: relative;
+        }
+
+        .progress-bar-fill::after {
           content: '';
           position: absolute;
           top: 0;
           left: 0;
           right: 0;
           bottom: 0;
-          background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%);
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
           animation: progressShine 2s linear infinite;
         }
 
@@ -429,261 +672,230 @@ const BulkMessageSender = () => {
           100% { transform: translateX(100%); }
         }
 
-        .btn-primary-custom {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-          border: none;
-          border-radius: 50px;
-          padding: 15px 2.5rem;
-          font-weight: 700;
-          font-size: 1.1rem;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-          position: relative;
-          overflow: hidden;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-        }
-
-        .btn-primary-custom:hover {
-          transform: translateY(-3px) scale(1.05);
-          box-shadow: 0 15px 35px rgba(102, 126, 234, 0.6);
-        }
-
-        .btn-primary-custom::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: -100%;
-          width: 100%;
-          height: 100%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-          transition: left 0.6s;
-        }
-
-        .btn-primary-custom:hover::before {
-          left: 100%;
-        }
-
-        .btn-primary-custom:active {
-          transform: translateY(-1px) scale(1.02);
-        }
-
-        .results-container {
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(20px);
-          border-radius: 20px;
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-          max-height: 500px;
-          overflow-y: auto;
-          border: 1px solid rgba(102, 126, 234, 0.1);
-        }
-
-        .results-container::-webkit-scrollbar {
-          width: 8px;
-        }
-
-        .results-container::-webkit-scrollbar-track {
-          background: rgba(102, 126, 234, 0.1);
-          border-radius: 10px;
-        }
-
-        .results-container::-webkit-scrollbar-thumb {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          border-radius: 10px;
-        }
-
-        .result-item {
-          padding: 1.5rem;
-          border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+        .action-buttons {
           display: flex;
-          justify-content: space-between;
-          align-items: center;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          position: relative;
-          overflow: hidden;
+          gap: 1rem;
+          justify-content: flex-end;
+          padding: 1.5rem;
+          background: var(--gray-50);
+          border-top: 1px solid var(--gray-200);
+          margin: -1.5rem -1.5rem 0 -1.5rem;
+          margin-top: 1.5rem;
         }
 
-        .result-item:hover {
-          background: rgba(102, 126, 234, 0.05);
-          transform: translateX(5px);
-          box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
-        }
-
-        .result-item::before {
-          content: '';
-          position: absolute;
-          left: 0;
-          top: 0;
-          bottom: 0;
-          width: 4px;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          transform: scaleY(0);
-          transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .result-item:hover::before {
-          transform: scaleY(1);
-        }
-
-        .form-section {
-          background: rgba(255, 255, 255, 0.8);
-          backdrop-filter: blur(20px);
-          border-radius: 20px;
-          padding: 2rem;
-          margin-bottom: 2rem;
-          border: 1px solid rgba(102, 126, 234, 0.1);
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-        }
-
-        .file-upload-area {
-          border: 2px dashed rgba(102, 126, 234, 0.3);
-          border-radius: 15px;
-          padding: 2rem;
-          text-align: center;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          background: rgba(102, 126, 234, 0.02);
-          position: relative;
-          overflow: hidden;
-        }
-
-        .file-upload-area:hover {
-          border-color: #667eea;
-          background: rgba(102, 126, 234, 0.05);
-          transform: translateY(-2px);
-        }
-
-        .file-upload-area.dragover {
-          border-color: #667eea;
-          background: rgba(102, 126, 234, 0.1);
-          transform: scale(1.02);
-        }
-
-        .template-select {
-          background: rgba(255, 255, 255, 0.9);
-          backdrop-filter: blur(10px);
-          border-radius: 15px;
-          border: 2px solid rgba(102, 126, 234, 0.1);
-          padding: 1rem 1.5rem;
-          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .template-select:focus {
-          border-color: #667eea;
-          box-shadow: 0 0 0 0.3rem rgba(102, 126, 234, 0.15);
-          transform: translateY(-2px);
-        }
-
-        .fade-in {
-          animation: fadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        @keyframes fadeIn {
-          from { 
-            opacity: 0; 
-            transform: translateY(30px) scale(0.95); 
-          }
-          to { 
-            opacity: 1; 
-            transform: translateY(0) scale(1); 
-          }
-        }
-
-        .pulse {
-          animation: pulse 2s ease-in-out infinite;
-        }
-
-        @keyframes pulse {
-          0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.05); }
-        }
-
-        .bounce-in {
-          animation: bounceIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-        }
-
-        @keyframes bounceIn {
-          0% { transform: scale(0.3) translateY(-50px); opacity: 0; }
-          50% { transform: scale(1.05) translateY(-10px); }
-          70% { transform: scale(0.9) translateY(0); }
-          100% { transform: scale(1) translateY(0); opacity: 1; }
-        }
-
-        .slide-in-left {
-          animation: slideInLeft 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        @keyframes slideInLeft {
-          from { transform: translateX(-100px); opacity: 0; }
-          to { transform: translateX(0); opacity: 1; }
-        }
-
-        .slide-in-right {
-          animation: slideInRight 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        @keyframes slideInRight {
-          from { transform: translateX(100px); opacity: 0; }
-          to { transform: translateX(0); opacity: 1; }
-        }
-
-        @keyframes slide {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-
-        .cursor-pointer {
-          cursor: pointer;
-        }
-
-        .form-label {
-          font-weight: 600 !important;
-          color: #495057;
-          margin-bottom: 0.75rem;
-        }
-
-        .card {
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .btn {
+        .btn-modern {
+          padding: 0.75rem 1.5rem;
+          border-radius: var(--radius-md);
           font-weight: 600;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          font-size: 0.9rem;
+          border: none;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          text-decoration: none;
         }
 
-        .btn:hover {
+        .btn-primary {
+          background: linear-gradient(135deg, var(--green-600) 0%, var(--green-700) 100%);
+          color: white;
+          box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+          background: linear-gradient(135deg, var(--green-700) 0%, var(--green-800) 100%);
+          box-shadow: var(--shadow-md);
           transform: translateY(-1px);
         }
 
-        .alert {
-          border: none !important;
+        .btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+          transform: none;
+        }
+
+        .btn-secondary {
+          background: white;
+          color: var(--gray-700);
+          border: 1px solid var(--gray-300);
+        }
+
+        .btn-secondary:hover {
+          background: var(--gray-50);
+          border-color: var(--gray-400);
+          transform: translateY(-1px);
+        }
+
+        .btn-large {
+          padding: 1rem 2rem;
+          font-size: 1rem;
+          min-width: 200px;
+          justify-content: center;
+        }
+
+        .results-panel {
+          background: white;
+          border-radius: var(--radius-lg);
+          box-shadow: var(--shadow-sm);
+          border: 1px solid var(--green-100);
+          overflow: hidden;
+        }
+
+        .results-list {
+          max-height: 400px;
+          overflow-y: auto;
+        }
+
+        .result-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 1rem 1.5rem;
+          border-bottom: 1px solid var(--gray-100);
+          transition: all 0.2s ease;
+        }
+
+        .result-item:hover {
+          background: var(--gray-50);
+        }
+
+        .result-item:last-child {
+          border-bottom: none;
+        }
+
+        .result-number {
+          font-weight: 500;
+          color: var(--gray-800);
+        }
+
+        .result-status {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .status-badge {
+          padding: 0.25rem 0.75rem;
+          border-radius: var(--radius-full);
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .status-success {
+          background: var(--green-100);
+          color: var(--green-800);
+        }
+
+        .status-error {
+          background: var(--red-100);
+          color: var(--red-800);
+        }
+
+        .file-preview {
+          background: white;
+          border: 1px solid var(--green-200);
+          border-radius: var(--radius-lg);
+          padding: 1rem;
+          margin-top: 1rem;
+          text-align: center;
+        }
+
+        .file-preview img {
+          max-width: 100%;
+          max-height: 200px;
+          border-radius: var(--radius-md);
+        }
+
+        .file-info {
+          margin-top: 0.5rem;
+          font-size: 0.8rem;
+          color: var(--gray-600);
+        }
+
+        .remove-file {
+          background: var(--red-100);
+          color: var(--red-700);
+          border: none;
+          border-radius: var(--radius-md);
+          padding: 0.5rem 1rem;
+          font-size: 0.8rem;
+          font-weight: 500;
+          cursor: pointer;
+          margin-top: 0.5rem;
+          transition: all 0.2s ease;
+        }
+
+        .remove-file:hover {
+          background: var(--red-200);
+        }
+
+        .spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top: 2px solid white;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+
+        .fade-in {
+          animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
         }
 
         /* Mobile Responsiveness */
+        @media (max-width: 1200px) {
+          .dashboard-grid {
+            grid-template-columns: 1fr;
+          }
+          
+          .side-panel {
+            order: -1;
+          }
+        }
+
         @media (max-width: 768px) {
-          .bulk-container {
-            padding: 1rem 0;
+          .header-content {
+            flex-direction: column;
+            text-align: center;
           }
           
-          .main-card {
-            margin: 0 0.5rem;
-            border-radius: 20px;
+          .quick-stats {
+            flex-wrap: wrap;
+            justify-content: center;
           }
           
-          .card-header-custom {
-            padding: 1.5rem;
+          .dashboard-grid {
+            gap: 1rem;
           }
           
-          .form-section {
-            padding: 1.5rem;
+          .panel-content {
+            padding: 1rem;
           }
           
-          .info-card .card-number {
-            font-size: 2rem;
+          .progress-stats {
+            grid-template-columns: repeat(2, 1fr);
           }
           
-          .btn-primary-custom {
-            padding: 12px 1.5rem;
-            font-size: 1rem;
+          .action-buttons {
+            flex-direction: column;
+          }
+          
+          .step-indicator {
+            overflow-x: auto;
+            justify-content: flex-start;
           }
         }
 
@@ -692,536 +904,576 @@ const BulkMessageSender = () => {
           scroll-behavior: smooth;
         }
 
-        /* Custom scrollbar for webkit browsers */
+        /* Custom scrollbar */
         ::-webkit-scrollbar {
-          width: 8px;
+          width: 6px;
         }
 
         ::-webkit-scrollbar-track {
-          background: rgba(0, 0, 0, 0.05);
-          border-radius: 10px;
+          background: var(--gray-100);
+          border-radius: 3px;
         }
 
         ::-webkit-scrollbar-thumb {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          border-radius: 10px;
+          background: linear-gradient(135deg, var(--green-600) 0%, var(--green-700) 100%);
+          border-radius: 3px;
         }
 
         ::-webkit-scrollbar-thumb:hover {
-          background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+          background: linear-gradient(135deg, var(--green-700) 0%, var(--green-800) 100%);
         }
       `}</style>
 
-      <div className="bulk-container">
-        <div className="container">
-          <div className="main-card fade-in">
-            <div className="card-header-custom text-center">
-              <h1 className="h3 mb-2">📤 Bulk Message Sender</h1>
-              <p className="mb-0 opacity-75">Send WhatsApp messages to multiple contacts efficiently</p>
+      <div className="bulk-dashboard">
+        {/* Dashboard Header */}
+        <div className="dashboard-header fade-in">
+          <div className="header-content">
+            <div className="header-title">
+              <div className="header-icon">📤</div>
+              <div className="header-text">
+                <h1>Bulk Message Campaign</h1>
+                <p>Send WhatsApp messages to multiple contacts efficiently</p>
+              </div>
             </div>
+            <div className="quick-stats">
+              <div className="stat-item">
+                <span className="stat-number">{validNumbersCount}</span>
+                <span className="stat-label">Recipients</span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-number">{messageLength}</span>
+                <span className="stat-label">Characters</span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-number">{formatTime(estimatedTime)}</span>
+                <span className="stat-label">Est. Time</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
-            <div className="card-body p-4">
-              {/* Enhanced Statistics Cards */}
-              <div className="row mb-5">
-                <div className="col-md-3 col-sm-6 mb-3">
-                  <div className="info-card text-center bounce-in" style={{ animationDelay: '0.1s' }}>
-                    <span className="card-number">{validNumbersCount}</span>
-                    <span className="card-label">📱 Valid Numbers</span>
+        {/* Step Indicator */}
+        <div className="step-indicator fade-in">
+          <div className={`step ${(validNumbersCount > 0) ? 'completed' : 'active'}`}>
+            <div className="step-number">1</div>
+            <span>Add Recipients</span>
+          </div>
+          <div className={`step ${(messageLength > 0 || formData.file) ? (validNumbersCount > 0 ? 'completed' : 'active') : ''}`}>
+            <div className="step-number">2</div>
+            <span>Create Message</span>
+          </div>
+          <div className={`step ${sending ? 'active' : results.length > 0 ? 'completed' : ''}`}>
+            <div className="step-number">3</div>
+            <span>Send Campaign</span>
+          </div>
+        </div>
+
+        {/* Main Dashboard Grid */}
+        <div className="dashboard-grid">
+          {/* Main Panel - Form */}
+          <div className="main-panel fade-in">
+            <div className="panel-header">
+              <span>📝</span>
+              Campaign Setup
+            </div>
+            <div className="panel-content">
+              <form onSubmit={handleSubmit}>
+                {/* Phone Numbers Section */}
+                <div className="form-group">
+                  <label className="form-label">
+                    <span>📱</span>
+                    Phone Numbers
+                  </label>
+                  <textarea
+                    name="numbers"
+                    rows="8"
+                    value={formData.numbers}
+                    onChange={handleChange}
+                    className="form-control-modern textarea-large"
+                    placeholder="Enter phone numbers (one per line)
+Format: 919876543210
+
+Example:
+919876543210
+919123456789
+919000000000"
+                  />
+                  <div style={{
+                    background: 'var(--green-50)',
+                    border: '1px solid var(--green-200)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '0.75rem',
+                    marginTop: '0.5rem'
+                  }}>
+                    <small style={{ color: 'var(--green-700)' }}>
+                      💡 <strong>Tips:</strong> Use Indian format (91XXXXXXXXXX) • One number per line • Copy from Excel/CSV
+                    </small>
                   </div>
                 </div>
-                <div className="col-md-3 col-sm-6 mb-3">
-                  <div className="info-card text-center bounce-in" style={{
-                    background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-                    animationDelay: '0.2s'
-                  }}>
-                    <span className="card-number">{messageLength}</span>
-                    <span className="card-label">✏️ Characters</span>
+
+                {/* Template Selection */}
+                <div className="form-group">
+                  <label className="form-label">
+                    <span>🎯</span>
+                    Message Template (Optional)
+                  </label>
+                  <div className="template-selector">
+                    <select
+                      value={selectedTemplate}
+                      onChange={(e) => handleTemplateSelect(e.target.value)}
+                      className="template-select"
+                    >
+                      <option value="">Create new message or select template...</option>
+                      {templates.map((template) => (
+                        <option key={template.id} value={template.id}>
+                          {template.name} - {template.category}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
-                <div className="col-md-3 col-sm-6 mb-3">
-                  <div className="info-card text-center bounce-in" style={{
-                    background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-                    animationDelay: '0.3s'
+
+                {/* Template Variables */}
+                {showVariables && Object.keys(templateVariables).length > 0 && (
+                  <div className="template-variables fade-in">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+                      <span>🎯</span>
+                      <h6 style={{ margin: 0, fontWeight: 600, color: 'var(--yellow-800)' }}>Template Variables</h6>
+                    </div>
+                    {Object.keys(templateVariables).map((varName) => (
+                      <div key={varName} className="variable-input">
+                        <label className="variable-label">
+                          {varName.toUpperCase()}:
+                        </label>
+                        <input
+                          type="text"
+                          className="form-control-modern"
+                          value={templateVariables[varName]}
+                          onChange={(e) => handleVariableChange(varName, e.target.value)}
+                          placeholder={`Enter value for {${varName}}`}
+                        />
+                      </div>
+                    ))}
+                    <small style={{ color: 'var(--yellow-700)' }}>
+                      💡 Fill in these variables to personalize your message
+                    </small>
+                  </div>
+                )}
+
+                {/* Message Content */}
+                <div className="form-group">
+                  <label className="form-label">
+                    <span>💬</span>
+                    Message Content
+                  </label>
+                  <textarea
+                    name="message"
+                    rows="6"
+                    value={formData.message}
+                    onChange={handleChange}
+                    className="form-control-modern textarea-large"
+                    placeholder="Type your message here or select a template above...
+
+💡 Tips:
+• Keep it personal and engaging
+• Use emojis to grab attention
+• Include a clear call-to-action"
+                    maxLength="1000"
+                  />
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginTop: '0.5rem'
                   }}>
-                    <span className="card-number">{formatTime(estimatedTime)}</span>
-                    <span className="card-label">⏱️ Est. Time</span>
+                    <small style={{ color: 'var(--gray-600)' }}>
+                      💡 Keep under 800 characters for optimal delivery
+                    </small>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span style={{
+                        padding: '0.25rem 0.5rem',
+                        borderRadius: 'var(--radius-md)',
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        background: messageLength > 800 ? 'var(--yellow-100)' : messageLength > 950 ? 'var(--red-100)' : 'var(--green-100)',
+                        color: messageLength > 800 ? 'var(--yellow-800)' : messageLength > 950 ? 'var(--red-800)' : 'var(--green-800)'
+                      }}>
+                        {messageLength}/1000
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <div className="col-md-3 col-sm-6 mb-3">
-                  <div className="info-card text-center bounce-in" style={{
-                    background: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-                    animationDelay: '0.4s'
+
+                {/* File Upload Section */}
+                <div className="form-group">
+                  <label className="form-label">
+                    <span>📎</span>
+                    Attach Image (Optional)
+                  </label>
+                  <div className="file-upload-zone" onClick={() => fileInputRef.current?.click()}>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      style={{ display: 'none' }}
+                      accept="image/*"
+                      onChange={handleFileChange}
+                    />
+                    {!filePreview ? (
+                      <div>
+                        <div className="upload-icon">📷</div>
+                        <div className="upload-text">Click to upload or drag & drop</div>
+                        <div className="upload-hint">Images only (JPEG, PNG, GIF, WEBP) • Max 5MB</div>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="upload-icon" style={{ color: 'var(--green-600)' }}>✅</div>
+                        <div className="upload-text" style={{ color: 'var(--green-700)' }}>Image uploaded successfully!</div>
+                        <div className="upload-hint">Click to change image</div>
+                      </div>
+                    )}
+                  </div>
+
+                  {filePreview && (
+                    <div className="file-preview fade-in">
+                      <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: '1rem'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <span>📷</span>
+                          <span style={{ fontWeight: 600, color: 'var(--green-700)' }}>Image Preview</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="remove-file"
+                          onClick={removeFile}
+                        >
+                          🗑️ Remove
+                        </button>
+                      </div>
+                      <img
+                        src={filePreview}
+                        alt="Preview"
+                        style={{ maxHeight: "200px", maxWidth: "100%" }}
+                      />
+                      <div className="file-info">
+                        📤 This image will be sent with your message to all recipients
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="action-buttons">
+                  <button
+                    type="button"
+                    onClick={clearForm}
+                    className="btn-modern btn-secondary"
+                  >
+                    🗑️ Clear All
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-modern btn-primary btn-large"
+                    disabled={sending || validNumbersCount === 0 || (messageLength === 0 && !formData.file)}
+                  >
+                    {sending ? (
+                      <>
+                        <div className="spinner" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        🚀 Send to {validNumbersCount} Numbers
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          {/* Side Panel - Quick Info */}
+          <div className="side-panel fade-in">
+            <div className="panel-header">
+              <span>📊</span>
+              Campaign Status
+            </div>
+            <div className="panel-content">
+              {/* Campaign Readiness */}
+              <div style={{ marginBottom: '1.5rem' }}>
+                <h6 style={{ fontWeight: 600, color: 'var(--gray-800)', marginBottom: '1rem' }}>
+                  📋 Campaign Readiness
+                </h6>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.5rem',
+                    background: validNumbersCount > 0 ? 'var(--green-50)' : 'var(--gray-50)',
+                    borderRadius: 'var(--radius-md)',
+                    border: `1px solid ${validNumbersCount > 0 ? 'var(--green-200)' : 'var(--gray-200)'}`
                   }}>
-                    <span className="card-number">
-                      {validNumbersCount > 0 && (messageLength > 0 || formData.file) ? '🚀' : '⏳'}
+                    <span>{validNumbersCount > 0 ? '✅' : '⏳'}</span>
+                    <span style={{
+                      fontSize: '0.85rem',
+                      color: validNumbersCount > 0 ? 'var(--green-700)' : 'var(--gray-600)'
+                    }}>
+                      {validNumbersCount} Recipients Added
                     </span>
-                    <span className="card-label">📊 Status</span>
+                  </div>
+
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.5rem',
+                    background: (messageLength > 0 || formData.file) ? 'var(--green-50)' : 'var(--gray-50)',
+                    borderRadius: 'var(--radius-md)',
+                    border: `1px solid ${(messageLength > 0 || formData.file) ? 'var(--green-200)' : 'var(--gray-200)'}`
+                  }}>
+                    <span>{(messageLength > 0 || formData.file) ? '✅' : '⏳'}</span>
+                    <span style={{
+                      fontSize: '0.85rem',
+                      color: (messageLength > 0 || formData.file) ? 'var(--green-700)' : 'var(--gray-600)'
+                    }}>
+                      Message Content Ready
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit}>
-                <div className="row">
-                  {/* Phone Numbers Section */}
-                  <div className="col-lg-6 mb-4">
-                    <div className="form-section slide-in-left">
-                      <div className="d-flex align-items-center mb-3">
-                        <div className="me-3 p-2 rounded-circle" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-                          <span className="text-white fs-5">📱</span>
-                        </div>
-                        <div>
-                          <label className="form-label fw-bold mb-0">Phone Numbers</label>
-                          <small className="text-muted d-block">Add recipients for your campaign</small>
-                        </div>
-                      </div>
-                      <textarea
-                        name="numbers"
-                        rows="10"
-                        value={formData.numbers}
-                        onChange={handleChange}
-                        className="form-control form-control-custom"
-                        placeholder="Enter phone numbers (one per line)&#10;Format: 919876543210&#10;&#10;Example:&#10;919876543210&#10;919123456789&#10;919000000000"
-                      />
-                      <div className="mt-3 p-3 rounded-3" style={{ background: 'rgba(102, 126, 234, 0.05)' }}>
-                        <small className="text-muted">
-                          💡 <strong>Pro Tips:</strong><br />
-                          • Use Indian format: 91XXXXXXXXXX (91 + 10 digits)<br />
-                          • One number per line for better organization<br />
-                          • Paste from Excel/CSV for bulk import
-                        </small>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Message Content Section */}
-                  <div className="col-lg-6 mb-4">
-                    <div className="form-section slide-in-right">
-                      <div className="d-flex align-items-center mb-3">
-                        <div className="me-3 p-2 rounded-circle" style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}>
-                          <span className="text-white fs-5">📝</span>
-                        </div>
-                        <div>
-                          <label className="form-label fw-bold mb-0">Message Content</label>
-                          <small className="text-muted d-block">Choose template or write custom message</small>
-                        </div>
-                      </div>
-
-                      {/* Enhanced Template Selection */}
-                      <div className="mb-4">
-                        <label className="form-label">🎯 Message Template</label>
-                        <select
-                          value={selectedTemplate}
-                          onChange={(e) => handleTemplateSelect(e.target.value)}
-                          className="form-select template-select mb-3"
-                        >
-                          <option value="">🆕 Create new message or select template...</option>
-                          {templates.map((template) => (
-                            <option key={template.id} value={template.id}>
-                              📋 {template.name} - {template.category}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Enhanced Template Variables */}
-                      {showVariables && Object.keys(templateVariables).length > 0 && (
-                        <div className="alert border-0 mb-4 fade-in" style={{
-                          background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(240, 147, 251, 0.1) 100%)',
-                          borderRadius: '15px'
-                        }}>
-                          <div className="d-flex align-items-center mb-3">
-                            <span className="me-2 fs-4">🎯</span>
-                            <h6 className="mb-0 fw-bold">Template Variables</h6>
-                          </div>
-                          {Object.keys(templateVariables).map((varName) => (
-                            <div key={varName} className="mb-3">
-                              <label className="form-label small fw-semibold text-muted">
-                                🏷️ {varName.toUpperCase()}:
-                              </label>
-                              <input
-                                type="text"
-                                className="form-control form-control-custom"
-                                value={templateVariables[varName]}
-                                onChange={(e) => handleVariableChange(varName, e.target.value)}
-                                placeholder={`Enter value for {${varName}}`}
-                              />
-                            </div>
-                          ))}
-                          <small className="text-muted">
-                            💡 <strong>Personalize:</strong> Fill in these variables to customize your message for each recipient
-                          </small>
-                        </div>
-                      )}
-
-                      {/* Enhanced Message Textarea */}
-                      <div className="mb-4">
-                        <label className="form-label fw-semibold">💬 Message Content</label>
-                        <textarea
-                          name="message"
-                          rows="8"
-                          value={formData.message}
-                          onChange={handleChange}
-                          className="form-control form-control-custom"
-                          placeholder="✍️ Type your message here or select a template above...&#10;&#10;💡 Tips:&#10;• Keep it personal and engaging&#10;• Use emojis to grab attention&#10;• Include a clear call-to-action"
-                          maxLength="1000"
-                        />
-                        <div className="d-flex justify-content-between align-items-center mt-3">
-                          <div className="d-flex align-items-center">
-                            <span className="me-2">💡</span>
-                            <small className="text-muted">
-                              <strong>Pro tip:</strong> Keep under 800 characters for optimal delivery
-                            </small>
-                          </div>
-                          <div className="d-flex align-items-center">
-                            <span className={`badge ${messageLength > 800 ? 'bg-warning' : messageLength > 950 ? 'bg-danger' : 'bg-success'} me-2`}>
-                              {messageLength}/1000
-                            </span>
-                            <div className="progress" style={{ width: '60px', height: '8px' }}>
-                              <div
-                                className="progress-bar"
-                                style={{
-                                  width: `${(messageLength / 1000) * 100}%`,
-                                  background: messageLength > 800 ? '#ffc107' : messageLength > 950 ? '#dc3545' : '#28a745'
-                                }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Enhanced File Upload Section */}
-                      <div className="mb-4">
-                        <div className="d-flex align-items-center mb-3">
-                          <span className="me-2 fs-4">📎</span>
-                          <div>
-                            <label className="form-label fw-semibold mb-0">Attach Image</label>
-                            <small className="text-muted d-block">Optional - Add visual impact to your message</small>
-                          </div>
-                        </div>
-
-                        <div className="file-upload-area">
-                          <input
-                            type="file"
-                            ref={fileInputRef}
-                            className="d-none"
-                            accept="image/*"
-                            onChange={handleFileChange}
-                            id="fileInput"
-                          />
-                          <label htmlFor="fileInput" className="cursor-pointer">
-                            {!filePreview ? (
-                              <div>
-                                <div className="mb-3">
-                                  <span className="display-4">📷</span>
-                                </div>
-                                <h6 className="fw-bold text-primary">Click to upload or drag & drop</h6>
-                                <small className="text-muted">
-                                  Images only (JPEG, PNG, GIF, WEBP) • Max 5MB
-                                </small>
-                              </div>
-                            ) : (
-                              <div className="text-center">
-                                <span className="text-success fs-4">✅</span>
-                                <p className="mb-0 fw-semibold text-success">Image uploaded successfully!</p>
-                                <small className="text-muted">Click to change image</small>
-                              </div>
-                            )}
-                          </label>
-                        </div>
-
-                        {filePreview && (
-                          <div className="mt-4 fade-in">
-                            <div className="card border-0" style={{
-                              background: 'rgba(255, 255, 255, 0.9)',
-                              backdropFilter: 'blur(20px)',
-                              borderRadius: '20px',
-                              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1)'
-                            }}>
-                              <div className="card-header border-0 d-flex justify-content-between align-items-center" style={{
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                borderRadius: '20px 20px 0 0',
-                                color: 'white'
-                              }}>
-                                <div className="d-flex align-items-center">
-                                  <span className="me-2">📷</span>
-                                  <span className="fw-semibold">Image Preview</span>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm"
-                                  onClick={removeFile}
-                                  style={{
-                                    background: 'rgba(255, 255, 255, 0.2)',
-                                    border: 'none',
-                                    color: 'white',
-                                    borderRadius: '10px'
-                                  }}
-                                >
-                                  🗑️ Remove
-                                </button>
-                              </div>
-                              <div className="card-body text-center p-4">
-                                <img
-                                  src={filePreview}
-                                  alt="Preview"
-                                  className="img-fluid rounded-3 shadow"
-                                  style={{ maxHeight: "250px", maxWidth: "100%" }}
-                                />
-                                <div className="mt-3 p-3 rounded-3" style={{ background: 'rgba(102, 126, 234, 0.05)' }}>
-                                  <small className="text-muted">
-                                    📤 <strong>Bulk Send:</strong> This image will be sent with your message to all recipients
-                                  </small>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Action Buttons */}
-                      <div className="d-flex gap-3 justify-content-end">
-                        <button
-                          type="button"
-                          onClick={clearForm}
-                          className="btn btn-outline-secondary rounded-pill px-4"
-                          style={{ borderWidth: '2px' }}
-                        >
-                          🗑️ Clear All
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Enhanced Submit Section */}
-                <div className="text-center my-5">
-                  <div className="d-inline-block position-relative">
-                    <button
-                      type="submit"
-                      className={`btn btn-primary-custom ${sending ? 'pulse' : ''}`}
-                      disabled={sending || validNumbersCount === 0 || (messageLength === 0 && !formData.file)}
-                      style={{
-                        minWidth: '250px',
-                        position: 'relative',
-                        overflow: 'hidden'
-                      }}
-                    >
-                      {sending ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm me-3" />
-                          <span>Sending Messages...</span>
-                          <div className="position-absolute top-0 start-0 w-100 h-100" style={{
-                            background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent)',
-                            animation: 'slide 2s linear infinite'
-                          }} />
-                        </>
-                      ) : (
-                        <>
-                          <span className="me-2">🚀</span>
-                          <span>Send to {validNumbersCount} Numbers</span>
-                        </>
-                      )}
-                    </button>
-
-                    {!sending && validNumbersCount > 0 && (messageLength > 0 || formData.file) && (
-                      <div className="mt-3">
-                        <small className="text-muted">
-                          ⚡ Ready to send • Est. time: {formatTime(estimatedTime)}
-                        </small>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </form>
-
-              {/* Enhanced Progress Section */}
-              {(sending || results.length > 0) && (
-                <div className="progress-section fade-in">
-                  <div className="d-flex align-items-center mb-4">
-                    <div className="me-3 p-3 rounded-circle" style={{
-                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                      boxShadow: '0 10px 20px rgba(102, 126, 234, 0.3)'
+              {/* Quick Stats */}
+              <div style={{ marginBottom: '1.5rem' }}>
+                <h6 style={{ fontWeight: 600, color: 'var(--gray-800)', marginBottom: '1rem' }}>
+                  📈 Quick Stats
+                </h6>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)' }}>Characters:</span>
+                    <span style={{
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      color: messageLength > 800 ? 'var(--yellow-700)' : 'var(--green-700)'
                     }}>
-                      <span className="text-white fs-4">📊</span>
-                    </div>
-                    <div>
-                      <h5 className="mb-0 fw-bold">Campaign Progress</h5>
-                      <small className="text-muted">Real-time delivery tracking</small>
-                    </div>
+                      {messageLength}/1000
+                    </span>
                   </div>
-
-                  {sending && (
-                    <div className="mb-4">
-                      <div className="d-flex justify-content-between align-items-center mb-2">
-                        <span className="fw-semibold">Sending Progress</span>
-                        <span className="badge bg-primary">{progress.total > 0 ? Math.round(((progress.sent + progress.failed) / progress.total) * 100) : 0}%</span>
-                      </div>
-                      <div className="progress mb-3" style={{ height: '15px', borderRadius: '10px' }}>
-                        <div
-                          className="progress-bar progress-bar-custom"
-                          style={{ width: `${progress.total > 0 ? ((progress.sent + progress.failed) / progress.total) * 100 : 0}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="row g-4">
-                    <div className="col-md-3 col-sm-6">
-                      <div className="text-center p-3 rounded-3" style={{ background: 'rgba(13, 110, 253, 0.1)' }}>
-                        <div className="display-6 fw-bold text-primary mb-2">{progress.total}</div>
-                        <div className="d-flex align-items-center justify-content-center">
-                          <span className="me-2">📱</span>
-                          <small className="text-muted fw-semibold">Total Recipients</small>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="col-md-3 col-sm-6">
-                      <div className="text-center p-3 rounded-3" style={{ background: 'rgba(25, 135, 84, 0.1)' }}>
-                        <div className="display-6 fw-bold text-success mb-2">{progress.sent}</div>
-                        <div className="d-flex align-items-center justify-content-center">
-                          <span className="me-2">✅</span>
-                          <small className="text-muted fw-semibold">Successfully Sent</small>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="col-md-3 col-sm-6">
-                      <div className="text-center p-3 rounded-3" style={{ background: 'rgba(220, 53, 69, 0.1)' }}>
-                        <div className="display-6 fw-bold text-danger mb-2">{progress.failed}</div>
-                        <div className="d-flex align-items-center justify-content-center">
-                          <span className="me-2">❌</span>
-                          <small className="text-muted fw-semibold">Failed</small>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="col-md-3 col-sm-6">
-                      <div className="text-center p-3 rounded-3" style={{ background: 'rgba(13, 202, 240, 0.1)' }}>
-                        <div className="display-6 fw-bold text-info mb-2">
-                          {progress.total > 0 ? Math.round(((progress.sent + progress.failed) / progress.total) * 100) : 0}%
-                        </div>
-                        <div className="d-flex align-items-center justify-content-center">
-                          <span className="me-2">⚡</span>
-                          <small className="text-muted fw-semibold">Complete</small>
-                        </div>
-                      </div>
-                    </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)' }}>Est. Time:</span>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--blue-700)' }}>
+                      {formatTime(estimatedTime)}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)' }}>Template:</span>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--purple-700)' }}>
+                      {selectedTemplate ? 'Selected' : 'Custom'}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)' }}>Image:</span>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--orange-700)' }}>
+                      {formData.file ? 'Attached' : 'None'}
+                    </span>
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* Enhanced Results Section */}
-              {results.length > 0 && (
-                <div className="fade-in">
-                  <div className="d-flex justify-content-between align-items-center mb-4">
-                    <div className="d-flex align-items-center">
-                      <div className="me-3 p-2 rounded-circle" style={{
-                        background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-                        boxShadow: '0 5px 15px rgba(67, 233, 123, 0.3)'
-                      }}>
-                        <span className="text-white fs-5">📊</span>
-                      </div>
-                      <div>
-                        <h5 className="mb-0 fw-bold">Campaign Results</h5>
-                        <small className="text-muted">Detailed delivery report for all recipients</small>
-                      </div>
-                    </div>
-                    <button
-                      onClick={downloadResults}
-                      className="btn rounded-pill px-4 py-2"
-                      style={{
-                        background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-                        border: 'none',
-                        color: 'white',
-                        fontWeight: '600',
-                        boxShadow: '0 5px 15px rgba(67, 233, 123, 0.3)',
-                        transition: 'all 0.3s ease'
-                      }}
-                      onMouseOver={(e) => {
-                        e.target.style.transform = 'translateY(-2px)';
-                        e.target.style.boxShadow = '0 10px 25px rgba(67, 233, 123, 0.4)';
-                      }}
-                      onMouseOut={(e) => {
-                        e.target.style.transform = 'translateY(0)';
-                        e.target.style.boxShadow = '0 5px 15px rgba(67, 233, 123, 0.3)';
-                      }}
-                    >
-                      <span className="me-2">📥</span>
-                      Download Report
-                    </button>
+              {/* Ready Indicator */}
+              {validNumbersCount > 0 && (messageLength > 0 || formData.file) && !sending && (
+                <div style={{
+                  background: 'linear-gradient(135deg, var(--green-50) 0%, var(--green-100) 100%)',
+                  border: '1px solid var(--green-200)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: '1rem',
+                  textAlign: 'center'
+                }}>
+                  <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>🚀</div>
+                  <div style={{ fontWeight: 600, color: 'var(--green-700)', marginBottom: '0.25rem' }}>
+                    Ready to Send!
                   </div>
-
-                  <div className="results-container" ref={resultsRef}>
-                    {results.map((result, index) => (
-                      <div key={result.id} className={`result-item ${result.success ? 'border-success' : 'border-danger'}`}>
-                        <div className="d-flex align-items-center">
-                          <div className="me-3 p-2 rounded-circle" style={{
-                            background: result.success ? 'rgba(25, 135, 84, 0.1)' : 'rgba(220, 53, 69, 0.1)',
-                            color: result.success ? '#198754' : '#dc3545',
-                            minWidth: '40px',
-                            height: '40px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 'bold',
-                            fontSize: '0.9rem'
-                          }}>
-                            #{index + 1}
-                          </div>
-                          <div className="flex-grow-1">
-                            <div className="fw-semibold mb-1">{result.number}</div>
-                            <small className="text-muted">
-                              {result.success ? 'Message delivered successfully' : `Failed: ${result.error}`}
-                            </small>
-                          </div>
-                        </div>
-                        <div className="d-flex align-items-center">
-                          <span className={`badge rounded-pill px-3 py-2 ${result.success ? 'bg-success' : 'bg-danger'}`} style={{
-                            fontSize: '0.85rem',
-                            fontWeight: '600'
-                          }}>
-                            {result.success ? (
-                              <>
-                                <span className="me-1">✅</span>
-                                Delivered
-                              </>
-                            ) : (
-                              <>
-                                <span className="me-1">❌</span>
-                                Failed
-                              </>
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Results Summary */}
-                  <div className="mt-4 p-4 rounded-3" style={{
-                    background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(240, 147, 251, 0.05) 100%)',
-                    border: '1px solid rgba(102, 126, 234, 0.1)'
-                  }}>
-                    <div className="row text-center">
-                      <div className="col-md-4">
-                        <div className="h4 text-success">{results.filter(r => r.success).length}</div>
-                        <small className="text-muted">✅ Successfully Delivered</small>
-                      </div>
-                      <div className="col-md-4">
-                        <div className="h4 text-danger">{results.filter(r => !r.success).length}</div>
-                        <small className="text-muted">❌ Failed Deliveries</small>
-                      </div>
-                      <div className="col-md-4">
-                        <div className="h4 text-primary">
-                          {Math.round((results.filter(r => r.success).length / results.length) * 100)}%
-                        </div>
-                        <small className="text-muted">📈 Success Rate</small>
-                      </div>
-                    </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--green-600)' }}>
+                    Campaign is configured and ready to launch
                   </div>
                 </div>
               )}
             </div>
           </div>
         </div>
+
+        {/* Progress Section */}
+        {(sending || results.length > 0) && (
+          <div className="progress-panel fade-in">
+            <div className="progress-header">
+              <span>📊</span>
+              Campaign Progress
+            </div>
+            <div className="progress-content">
+              {sending && (
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '0.5rem'
+                  }}>
+                    <span style={{ fontWeight: 600 }}>Sending Progress</span>
+                    <span style={{
+                      background: 'var(--blue-100)',
+                      color: 'var(--blue-800)',
+                      padding: '0.25rem 0.5rem',
+                      borderRadius: 'var(--radius-md)',
+                      fontSize: '0.75rem',
+                      fontWeight: 600
+                    }}>
+                      {progress.total > 0 ? Math.round(((progress.sent + progress.failed) / progress.total) * 100) : 0}%
+                    </span>
+                  </div>
+                  <div className="progress-bar-container">
+                    <div
+                      className="progress-bar-fill"
+                      style={{ width: `${progress.total > 0 ? ((progress.sent + progress.failed) / progress.total) * 100 : 0}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="progress-stats">
+                <div className="progress-stat">
+                  <span className="stat-value">{progress.total}</span>
+                  <span className="stat-text">📱 Total</span>
+                </div>
+                <div className="progress-stat success">
+                  <span className="stat-value">{progress.sent}</span>
+                  <span className="stat-text">✅ Sent</span>
+                </div>
+                <div className="progress-stat danger">
+                  <span className="stat-value">{progress.failed}</span>
+                  <span className="stat-text">❌ Failed</span>
+                </div>
+                <div className="progress-stat info">
+                  <span className="stat-value">
+                    {progress.total > 0 ? Math.round(((progress.sent + progress.failed) / progress.total) * 100) : 0}%
+                  </span>
+                  <span className="stat-text">⚡ Complete</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Results Section */}
+        {results.length > 0 && (
+          <div className="results-panel fade-in">
+            <div className="panel-header" style={{
+              background: 'linear-gradient(135deg, var(--green-600) 0%, var(--green-700) 100%)'
+            }}>
+              <span>📊</span>
+              Campaign Results
+              <div style={{ marginLeft: 'auto' }}>
+                <button
+                  onClick={downloadResults}
+                  className="btn-modern btn-secondary"
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.2)',
+                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    color: 'white',
+                    fontSize: '0.8rem',
+                    padding: '0.5rem 1rem'
+                  }}
+                >
+                  📥 Download Report
+                </button>
+              </div>
+            </div>
+
+            <div className="results-list" ref={resultsRef}>
+              {results.map((result, index) => (
+                <div key={result.id} className="result-item">
+                  <div className="result-number">
+                    <div style={{ fontWeight: 600 }}>#{index + 1} {result.number}</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--gray-600)' }}>
+                      {result.success ? 'Message delivered successfully' : `Failed: ${result.error}`}
+                    </div>
+                  </div>
+                  <div className="result-status">
+                    <span className={`status-badge ${result.success ? 'status-success' : 'status-error'}`}>
+                      {result.success ? (
+                        <>
+                          <span>✅</span>
+                          Delivered
+                        </>
+                      ) : (
+                        <>
+                          <span>❌</span>
+                          Failed
+                        </>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Results Summary */}
+            <div style={{
+              background: 'var(--gray-50)',
+              padding: '1.5rem',
+              borderTop: '1px solid var(--gray-200)'
+            }}>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: '1rem',
+                textAlign: 'center'
+              }}>
+                <div>
+                  <div style={{
+                    fontSize: '1.5rem',
+                    fontWeight: 700,
+                    color: 'var(--green-700)',
+                    marginBottom: '0.25rem'
+                  }}>
+                    {results.filter(r => r.success).length}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--gray-600)' }}>
+                    ✅ Successfully Delivered
+                  </div>
+                </div>
+                <div>
+                  <div style={{
+                    fontSize: '1.5rem',
+                    fontWeight: 700,
+                    color: 'var(--red-700)',
+                    marginBottom: '0.25rem'
+                  }}>
+                    {results.filter(r => !r.success).length}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--gray-600)' }}>
+                    ❌ Failed Deliveries
+                  </div>
+                </div>
+                <div>
+                  <div style={{
+                    fontSize: '1.5rem',
+                    fontWeight: 700,
+                    color: 'var(--blue-700)',
+                    marginBottom: '0.25rem'
+                  }}>
+                    {Math.round((results.filter(r => r.success).length / results.length) * 100)}%
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--gray-600)' }}>
+                    📈 Success Rate
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
