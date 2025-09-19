@@ -2,6 +2,8 @@ import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 const BulkMessageSender = () => {
   const [formData, setFormData] = useState({
     numbers: "",
@@ -35,7 +37,7 @@ const BulkMessageSender = () => {
 
   const fetchTemplates = async () => {
     try {
-      const response = await axios.get("http://localhost:5000/api/templates");
+      const response = await axios.get(`${API_BASE_URL}/api/templates`);
       setTemplates(response.data);
     } catch (error) {
       console.error("Error fetching templates:", error);
@@ -187,7 +189,7 @@ const BulkMessageSender = () => {
         formPayload.append("templateId", selectedTemplate);
       }
 
-      const response = await axios.post("http://localhost:5000/api/message/send-bulk", formPayload, {
+      const response = await axios.post(`${API_BASE_URL}/api/message/send-bulk`, formPayload, {
         headers: {
           "Content-Type": "multipart/form-data",
         },
@@ -195,7 +197,7 @@ const BulkMessageSender = () => {
       if (selectedTemplate && response.data.sentCount > 0) {
         try {
           // Track usage for bulk sends (increment by number of successful sends)
-          await axios.post(`http://localhost:5000/api/templates/${selectedTemplate}/usage`, {
+          await axios.post(`${API_BASE_URL}/api/templates/${selectedTemplate}/usage`, {
             count: response.data.sentCount
           });
         } catch (usageError) {

@@ -2,6 +2,8 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 const Templates = () => {
     const [templates, setTemplates] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -38,7 +40,7 @@ const Templates = () => {
 
     const fetchTemplates = async () => {
         try {
-            const response = await axios.get("http://localhost:5000/api/templates");
+            const response = await axios.get(`${API_BASE_URL}/api/templates`);
             setTemplates(response.data);
             calculateStats(response.data);
         } catch (error) {
@@ -93,10 +95,10 @@ const Templates = () => {
 
         try {
             if (editingTemplate) {
-                await axios.put(`http://localhost:5000/api/templates/${editingTemplate.id}`, formData);
+                await axios.put(`${API_BASE_URL}/api/templates/${editingTemplate.id}`, formData);
                 toast.success("Template updated successfully!");
             } else {
-                await axios.post("http://localhost:5000/api/templates", formData);
+                await axios.post(`${API_BASE_URL}/api/templates`, formData);
                 toast.success("Template created successfully!");
             }
 
@@ -126,7 +128,7 @@ const Templates = () => {
         }
 
         try {
-            await axios.delete(`http://localhost:5000/api/templates/${id}`);
+            await axios.delete(`${API_BASE_URL}/api/templates/${id}`);
             toast.success("Template deleted successfully!");
             fetchTemplates();
         } catch (error) {
@@ -144,7 +146,7 @@ const Templates = () => {
         };
 
         try {
-            await axios.post("http://localhost:5000/api/templates", duplicateData);
+            await axios.post(`${API_BASE_URL}/api/templates`, duplicateData);
             toast.success("Template duplicated successfully!");
             fetchTemplates();
         } catch (error) {

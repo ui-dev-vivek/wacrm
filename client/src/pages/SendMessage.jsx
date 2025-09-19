@@ -1,6 +1,8 @@
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 const SendMessage = () => {
   const [formData, setFormData] = useState({
     number: "",
@@ -28,7 +30,7 @@ const SendMessage = () => {
 
   const fetchTemplates = async () => {
     try {
-      const response = await axios.get("http://localhost:5000/api/templates");
+      const response = await axios.get(`${API_BASE_URL}/api/templates`);
       setTemplates(response.data);
     } catch (error) {
       console.error("Error fetching templates:", error);
@@ -176,7 +178,7 @@ const SendMessage = () => {
 
     try {
       const response = await axios.post(
-        "http://localhost:5000/api/message/send",
+        `${API_BASE_URL}/api/message/send`,
         formPayload,
         {
           headers: {
@@ -188,7 +190,7 @@ const SendMessage = () => {
       // Track template usage if template was used
       if (selectedTemplate) {
         try {
-          await axios.post(`http://localhost:5000/api/templates/${selectedTemplate}/usage`);
+          await axios.post(`${API_BASE_URL}/api/templates/${selectedTemplate}/usage`);
         } catch (usageError) {
           console.error("Error tracking template usage:", usageError);
           // Don't fail the message send if usage tracking fails

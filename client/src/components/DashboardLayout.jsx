@@ -2,6 +2,8 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 const DashboardLayout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -23,7 +25,7 @@ const DashboardLayout = ({ children }) => {
     // Check connection status periodically
     const checkConnection = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/");
+        const res = await axios.get(`${API_BASE_URL}/`);
         setConnectionStatus(res.data.status === "authenticated" ? "connected" : "disconnected");
       } catch (error) {
         console.error("Connection check failed:", error);
@@ -39,7 +41,7 @@ const DashboardLayout = ({ children }) => {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await axios.get("http://localhost:5000/api/auth/logout");
+      await axios.get(`${API_BASE_URL}/api/auth/logout`);
       navigate("/");
     } catch (error) {
       console.error("Logout failed:", error);
