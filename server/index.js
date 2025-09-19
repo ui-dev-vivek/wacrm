@@ -21,13 +21,15 @@ app.get("/", (req, res) => {
   }
 });
 
-// Load group routes
+// Load routes
 const groupRoutes = require("./routes/groups");
 app.use("/api/groups", groupRoutes);
-const authRoutes = require('./routes/auth');
-app.use('/api/auth', authRoutes);
+const authRoutes = require("./routes/auth");
+app.use("/api/auth", authRoutes);
 const messageRoutes = require("./routes/message");
 app.use("/api/message", messageRoutes);
+const templateRoutes = require("./routes/templates");
+app.use("/api/templates", templateRoutes);
 
 // Start server
 app.listen(PORT, () => {
