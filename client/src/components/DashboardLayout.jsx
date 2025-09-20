@@ -1,6 +1,24 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { 
+  FaWhatsapp, 
+  FaChartBar, 
+  FaUsers, 
+  FaPaperPlane, 
+  FaBullhorn, 
+  FaUserFriends, 
+  FaDownload, 
+  FaFileAlt,
+  FaClock,
+  FaSignOutAlt,
+  FaHourglassHalf,
+  FaHome,
+  FaCircle,
+  FaCheckCircle,
+  FaExclamationCircle,
+  FaTimesCircle
+} from "react-icons/fa";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -52,10 +70,10 @@ const DashboardLayout = ({ children }) => {
 
   const getStatusIcon = () => {
     switch (connectionStatus) {
-      case "connected": return "🟢";
-      case "disconnected": return "🟡";
-      case "error": return "🔴";
-      default: return "⚪";
+      case "connected": return <FaCheckCircle style={{color: '#10B981'}} />;
+      case "disconnected": return <FaExclamationCircle style={{color: '#F59E0B'}} />;
+      case "error": return <FaTimesCircle style={{color: '#EF4444'}} />;
+      default: return <FaCircle style={{color: '#9CA3AF'}} />;
     }
   };
 
@@ -71,43 +89,43 @@ const DashboardLayout = ({ children }) => {
   const menuItems = [
     {
       path: "/dashboard",
-      icon: "🏠",
+      icon: <FaChartBar />,
       title: "Dashboard",
       description: "Overview & Analytics"
     },
     {
       path: "/customers",
-      icon: "👤",
+      icon: <FaUsers />,
       title: "Customers",
       description: "Customer Management"
     },
     {
       path: "/send-message",
-      icon: "📨",
+      icon: <FaPaperPlane />,
       title: "Send Message",
       description: "Individual Messages"
     },
     {
       path: "/bulk-message",
-      icon: "📤",
+      icon: <FaBullhorn />,
       title: "Bulk Messages",
       description: "Mass Communication"
     },
     {
       path: "/groups",
-      icon: "👥",
+      icon: <FaUserFriends />,
       title: "Groups",
       description: "WhatsApp Groups"
     },
     {
       path: "/extract-members",
-      icon: "📋",
+      icon: <FaDownload />,
       title: "Extract Members",
       description: "Export Contact Lists"
     },
     {
       path: "/templates",
-      icon: "📝",
+      icon: <FaFileAlt />,
       title: "Templates",
       description: "Message Templates"
     }
@@ -306,6 +324,12 @@ const DashboardLayout = ({ children }) => {
           justify-content: space-between;
           align-items: center;
           border-bottom: 1px solid var(--green-100);
+          position: fixed;
+          top: 0;
+          right: 0;
+          left: ${sidebarExpanded ? '280px' : '80px'};
+          z-index: 999;
+          transition: all 0.2s ease;
         }
 
         .page-title {
@@ -313,6 +337,14 @@ const DashboardLayout = ({ children }) => {
           font-weight: 600;
           color: var(--green-800);
           margin: 0;
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+        }
+
+        .page-icon {
+          font-size: 1.75rem;
+          color: var(--green-600);
         }
 
         .time-display {
@@ -328,6 +360,7 @@ const DashboardLayout = ({ children }) => {
         .content-area {
           flex: 1;
           padding: 1.5rem;
+          padding-top: 5rem;
           overflow-y: auto;
         }
 
@@ -347,10 +380,12 @@ const DashboardLayout = ({ children }) => {
             flex-direction: column;
             gap: 1rem;
             text-align: center;
+            left: 0;
           }
           
           .content-area {
             padding: 1rem;
+            padding-top: 6rem;
           }
           
           .sidebar-toggle {
@@ -389,24 +424,26 @@ const DashboardLayout = ({ children }) => {
           from { opacity: 0; transform: translateY(20px); }
           to { opacity: 1; transform: translateY(0); }
         }
+
+        .pulse {
+          animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.5; }
+        }
       `}</style>
 
       <div className="dashboard-layout">
         {/* Sidebar */}
         <div className="sidebar">
-          {/* Sidebar Toggle */}
-          <button
-            className="sidebar-toggle"
-            onClick={() => setSidebarExpanded(!sidebarExpanded)}
-            title={sidebarExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
-          >
-            {sidebarExpanded ? "◀" : "▶"}
-          </button>
+         
 
           {/* Sidebar Header */}
           <div className="sidebar-header">
             <Link to="/dashboard" className="logo">
-              <span>📱</span>
+              <span><FaWhatsapp /></span>
               {sidebarExpanded && <span>WhatsApp CRM</span>}
             </Link>
           </div>
@@ -444,16 +481,21 @@ const DashboardLayout = ({ children }) => {
             >
               {isLoggingOut ? (
                 <>
-                  <span className="spinner-border spinner-border-sm" />
+                  <FaHourglassHalf className="pulse" />
                   {sidebarExpanded && <span>Logging out...</span>}
                 </>
               ) : (
                 <>
-                  <span>🔒</span>
+                  <FaSignOutAlt />
                   {sidebarExpanded && <span>Logout</span>}
                 </>
               )}
             </button>
+          {sidebarExpanded && (
+            <div style={{ textAlign: "center", color: "rgba(255,255,255,0.5)", fontSize: "0.85rem", marginTop: "1rem" }}>
+              Version 1.0
+            </div>
+          )}
           </div>
         </div>
 
@@ -462,10 +504,13 @@ const DashboardLayout = ({ children }) => {
           {/* Top Header */}
           <div className="top-header">
             <h1 className="page-title">
+              <span className="page-icon">
+                {menuItems.find(item => item.path === location.pathname)?.icon || <FaHome />}
+              </span>
               {menuItems.find(item => item.path === location.pathname)?.title || 'Dashboard'}
             </h1>
             <div className="time-display">
-              🕐 {currentTime.toLocaleTimeString()} | {currentTime.toLocaleDateString()}
+              <FaClock /> {currentTime.toLocaleTimeString()} | {currentTime.toLocaleDateString()}
             </div>
           </div>
 

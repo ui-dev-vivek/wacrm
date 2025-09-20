@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const Dashboard = () => {
   const [stats, setStats] = useState({
@@ -15,28 +18,61 @@ const Dashboard = () => {
   const [recentActivity, setRecentActivity] = useState([]);
 
   useEffect(() => {
-    // Simulate stats (you can replace with real API calls)
-    setStats({
-      totalMessages: 1247,
-      totalGroups: 23,
-      activeUsers: 156,
-      successRate: 98.5,
-      todayMessages: 89,
-      thisWeekMessages: 342,
-      pendingMessages: 5
-    });
+    // Fetch real dashboard statistics
+    const fetchDashboardData = async () => {
+      try {
+        // Fetch stats and activity in parallel
+        const [statsResponse, activityResponse] = await Promise.all([
+          axios.get(`${API_BASE_URL}/api/dashboard/stats`),
+          axios.get(`${API_BASE_URL}/api/dashboard/activity?limit=5`)
+        ]);
 
-    // Simulate recent activity
-    setRecentActivity([
-      { id: 1, type: 'message', action: 'Bulk message sent to 50 contacts', time: '2 minutes ago', status: 'success' },
-      { id: 2, type: 'group', action: 'New group "Marketing Team" added', time: '15 minutes ago', status: 'info' },
-      { id: 3, type: 'template', action: 'Template "Welcome Message" created', time: '1 hour ago', status: 'success' },
-      { id: 4, type: 'extract', action: '125 members extracted from "Sales Group"', time: '2 hours ago', status: 'success' },
-      { id: 5, type: 'message', action: 'Message failed to 91XXXXXXXXX', time: '3 hours ago', status: 'error' }
-    ]);
+        setStats(statsResponse.data);
+        
+        // Format activity data for the UI
+        const formattedActivity = activityResponse.data.map((activity, index) => ({
+          id: index + 1,
+          type: activity.type,
+          action: activity.action,
+          time: activity.time,
+          status: activity.status
+        }));
+        
+        setRecentActivity(formattedActivity);
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+        // Fallback to demo data if API fails
+        setStats({
+          totalMessages: 1247,
+          totalGroups: 23,
+          activeUsers: 156,
+          successRate: 98.5,
+          todayMessages: 89,
+          thisWeekMessages: 342,
+          pendingMessages: 5
+        });
+
+        setRecentActivity([
+          { id: 1, type: 'message', action: 'Bulk message sent to 50 contacts', time: '2 minutes ago', status: 'success' },
+          { id: 2, type: 'group', action: 'New group "Marketing Team" added', time: '15 minutes ago', status: 'info' },
+          { id: 3, type: 'template', action: 'Template "Welcome Message" created', time: '1 hour ago', status: 'success' },
+          { id: 4, type: 'extract', action: '125 members extracted from "Sales Group"', time: '2 hours ago', status: 'success' },
+          { id: 5, type: 'message', action: 'Message failed to 91XXXXXXXXX', time: '3 hours ago', status: 'error' }
+        ]);
+      }
+    };
+
+    fetchDashboardData();
   }, []);
 
   const quickActions = [
+       {
+      path: "/coustomers",
+      icon: "👤",
+      title: "Customers",
+      description: "Manage contacts",
+      gradient: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
+    },
     {
       path: "/send-message",
       icon: "📨",

@@ -52,6 +52,10 @@ app.use("/api/bulk", enhancedBulkRoutes);
 const analyticsRoutes = require("./routes/analytics");
 app.use("/api/analytics", analyticsRoutes);
 
+// Dashboard Routes
+const dashboardRoutes = require("./routes/dashboard");
+app.use("/api/dashboard", dashboardRoutes);
+
 // Initialize CMS database
 async function initializeDatabase() {
   try {
