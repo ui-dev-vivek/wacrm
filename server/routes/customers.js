@@ -517,4 +517,130 @@ router.get('/stats/overview', async (req, res) => {
   }
 });
 
+// Bulk create customers from WhatsApp groups
+router.post('/bulk', async (req, res) => {
+  try {
+    const { customers } = req.body;
+
+    if (!customers || !Array.isArray(customers) || customers.length === 0) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Customers array is required and must not be empty' 
+      });
+    }
+
+    const results = {
+      total: customers.length,
+      created: 0,
+      skipped: 0,
+      errors: []
+    };
+
+    await database.beginTransaction();
+
+    try {
+      // Get or create "All Customers" group
+      let allCustomersGroup = await database.get('SELECT id FROM customer_groups WHERE name = ?', ['All Customers']);
+      if (!allCustomersGroup) {
+        const groupResult = await database.run(
+          'INSERT INTO customer_groups (name, description) VALUES (?, ?)', 
+          ['All Customers', 'Default group for all customers']
+        );
+        allCustomersGroup = { id: groupResult.id };
+      }
+
+      // Get or create WhatsApp group if group_name is provided
+      const groupCache = new Map();
+
+      for (const customerData of customers) {
+        try {
+          const { phone, name = 'Unknown', group_name, source = 'whatsapp_group' } = customerData;
+
+          if (!phone) {
+            results.errors.push(`Skipped customer: Phone number is required`);
+            results.skipped++;
+            continue;
+          }
+
+          // Check if customer already exists
+          const existingCustomer = await database.get('SELECT id FROM customers WHERE phone = ?', [phone]);
+          
+          if (existingCustomer) {
+            console.log(`Customer with phone ${phone} already exists, skipping`);
+            results.skipped++;
+            continue;
+          }
+
+          // Create customer
+          const customerResult = await database.run(`
+            INSERT INTO customers (name, phone, source, updated_at, created_at)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          `, [name, phone, source]);
+
+          const customerId = customerResult.id;
+
+          // Add to "All Customers" group
+          await database.run(
+            'INSERT OR IGNORE INTO group_members (group_id, customer_id) VALUES (?, ?)',
+            [allCustomersGroup.id, customerId]
+          );
+
+          // Add to WhatsApp group if specified
+          if (group_name && group_name.trim()) {
+            let whatsappGroup = groupCache.get(group_name);
+            
+            if (!whatsappGroup) {
+              // Try to find existing group
+              whatsappGroup = await database.get('SELECT id FROM customer_groups WHERE name = ?', [group_name]);
+              
+              if (!whatsappGroup) {
+                // Create new group
+                const groupResult = await database.run(
+                  'INSERT INTO customer_groups (name, description) VALUES (?, ?)', 
+                  [group_name, `WhatsApp group: ${group_name}`]
+                );
+                whatsappGroup = { id: groupResult.id };
+              }
+              
+              groupCache.set(group_name, whatsappGroup);
+            }
+
+            // Add customer to WhatsApp group
+            await database.run(
+              'INSERT OR IGNORE INTO group_members (group_id, customer_id) VALUES (?, ?)',
+              [whatsappGroup.id, customerId]
+            );
+          }
+
+          results.created++;
+
+        } catch (customerError) {
+          console.error(`Error creating customer:`, customerError);
+          results.errors.push(`Failed to create customer ${customerData.phone}: ${customerError.message}`);
+          results.skipped++;
+        }
+      }
+
+      await database.commit();
+
+      res.json({
+        success: true,
+        message: `Successfully processed ${results.total} customers. Created: ${results.created}, Skipped: ${results.skipped}`,
+        results
+      });
+
+    } catch (error) {
+      await database.rollback();
+      throw error;
+    }
+
+  } catch (error) {
+    console.error('Error in bulk customer creation:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to create customers: ' + error.message 
+    });
+  }
+});
+
 module.exports = router;

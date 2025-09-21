@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS customers (
     email VARCHAR(255),
     address TEXT,
     status VARCHAR(50) DEFAULT 'active', -- active, inactive, blocked
+    source VARCHAR(50) DEFAULT 'manual', -- manual, whatsapp_group, csv_import, etc.
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     notes TEXT

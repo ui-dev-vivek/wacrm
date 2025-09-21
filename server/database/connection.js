@@ -39,12 +39,36 @@ class Database {
           }
         }
         console.log('✅ Database schema initialized successfully');
+        
+        // Run migrations
+        await this.runMigrations();
+        
       } else {
         console.warn('⚠️ Schema file not found, creating basic structure');
       }
     } catch (error) {
       console.error('❌ Error initializing database schema:', error);
       throw error;
+    }
+  }
+
+  // Run database migrations
+  async runMigrations() {
+    try {
+      // Check if source column exists in customers table
+      const columns = await this.all("PRAGMA table_info(customers)");
+      const hasSourceColumn = columns.some(col => col.name === 'source');
+      
+      if (!hasSourceColumn) {
+        console.log('🔄 Adding source column to customers table...');
+        await this.run("ALTER TABLE customers ADD COLUMN source VARCHAR(50) DEFAULT 'manual'");
+        console.log('✅ Source column added successfully');
+      }
+      
+      console.log('✅ Database migrations completed');
+    } catch (error) {
+      console.error('❌ Error running migrations:', error);
+      // Don't throw error to prevent app from crashing on migration issues
     }
   }
 

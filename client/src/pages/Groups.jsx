@@ -5,177 +5,74 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const Groups = () => {
   const [groups, setGroups] = useState([]);
-  const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [whatsappStatus, setWhatsappStatus] = useState("initializing");
+  const [extractingId, setExtractingId] = useState(null);
   const [showModal, setShowModal] = useState(false);
-  const [modalType, setModalType] = useState('add'); // add, edit, members
-  const [currentGroup, setCurrentGroup] = useState(null);
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    type: "manual"
+  const [members, setMembers] = useState([]);
+  const [filteredMembers, setFilteredMembers] = useState([]);
+  const [selectedGroup, setSelectedGroup] = useState("");
+  const [selectedMembers, setSelectedMembers] = useState(new Set());
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectAll, setSelectAll] = useState(false);
+  const [savingCustomers, setSavingCustomers] = useState(false);
+  const [groupStats, setGroupStats] = useState({
+    totalGroups: 0,
+    totalMembers: 0,
+    largestGroup: 0,
+    avgGroupSize: 0
   });
-  
-  // For member management
-  const [groupMembers, setGroupMembers] = useState([]);
-  const [availableCustomers, setAvailableCustomers] = useState([]);
-  const [selectedCustomers, setSelectedCustomers] = useState([]);
 
   const fetchGroups = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_BASE_URL}/api/customer-groups`);
-      setGroups(response.data);
+      setWhatsappStatus("initializing");
+      
+      // First check if WhatsApp is authenticated
+      const authRes = await axios.get(`${API_BASE_URL}/`);
+      console.log("WhatsApp Status:", authRes.data);
+      setWhatsappStatus(authRes.data.status);
+      
+      if (authRes.data.status !== "authenticated") {
+        console.warn("WhatsApp not authenticated, status:", authRes.data.status);
+        setGroups([]);
+        setLoading(false);
+        return;
+      }
+
+      const res = await axios.get(`${API_BASE_URL}/api/groups/all`);
+      console.log("Groups API Response:", res.data);
+      
+      if (res.data && Array.isArray(res.data)) {
+        setGroups(res.data);
+        
+        // Calculate comprehensive stats
+        const totalGroups = res.data.length;
+        const totalMembers = res.data.reduce((sum, group) => sum + (group.participants || 0), 0);
+        const largestGroup = Math.max(...res.data.map(group => group.participants || 0), 0);
+        const avgGroupSize = totalGroups > 0 ? Math.round(totalMembers / totalGroups) : 0;
+        
+        setGroupStats({
+          totalGroups,
+          totalMembers,
+          largestGroup,
+          avgGroupSize
+        });
+      } else {
+        setGroups([]);
+      }
+
     } catch (error) {
-      console.error("Error fetching groups:", error);
+      console.error("❌ Error fetching groups:", error);
+      setWhatsappStatus("error");
     } finally {
       setLoading(false);
-    }
-  }, []);
-
-  const fetchCustomers = useCallback(async () => {
-    try {
-      const response = await axios.get(`${API_BASE_URL}/api/customers`);
-      setCustomers(response.data.customers || []);
-    } catch (error) {
-      console.error("Error fetching customers:", error);
     }
   }, []);
 
   useEffect(() => {
     fetchGroups();
-    fetchCustomers();
-  }, [fetchGroups, fetchCustomers]);
-
-  const handleAddGroup = () => {
-    setFormData({
-      name: "",
-      description: "",
-      type: "manual"
-    });
-    setCurrentGroup(null);
-    setModalType('add');
-    setShowModal(true);
-  };
-
-  const handleEditGroup = (group) => {
-    setFormData({
-      name: group.name,
-      description: group.description || "",
-      type: group.type
-    });
-    setCurrentGroup(group);
-    setModalType('edit');
-    setShowModal(true);
-  };
-
-  const handleManageMembers = async (group) => {
-    setCurrentGroup(group);
-    setModalType('members');
-    
-    try {
-      // Fetch current members
-      const membersResponse = await axios.get(`${API_BASE_URL}/api/customer-groups/${group.id}/members`);
-      setGroupMembers(membersResponse.data);
-      
-      // Filter available customers (not in this group)
-      const memberIds = membersResponse.data.map(member => member.id);
-      const available = customers.filter(customer => !memberIds.includes(customer.id));
-      setAvailableCustomers(available);
-      
-      setShowModal(true);
-    } catch (error) {
-      console.error("Error fetching group members:", error);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    try {
-      if (modalType === 'add') {
-        await axios.post(`${API_BASE_URL}/api/customer-groups`, formData);
-      } else if (modalType === 'edit') {
-        await axios.put(`${API_BASE_URL}/api/customer-groups/${currentGroup.id}`, formData);
-      }
-      
-      setShowModal(false);
-      fetchGroups();
-    } catch (error) {
-      console.error("Error saving group:", error);
-      alert("Error saving group: " + (error.response?.data?.error || error.message));
-    }
-  };
-
-  const handleDeleteGroup = async (groupId) => {
-    if (window.confirm("Are you sure you want to delete this group? This will remove all members.")) {
-      try {
-        await axios.delete(`${API_BASE_URL}/api/customer-groups/${groupId}`);
-        fetchGroups();
-      } catch (error) {
-        console.error("Error deleting group:", error);
-        alert("Error deleting group: " + (error.response?.data?.error || error.message));
-      }
-    }
-  };
-
-  const handleAddMembers = async () => {
-    if (selectedCustomers.length === 0) return;
-    
-    try {
-      await axios.post(`${API_BASE_URL}/api/customer-groups/${currentGroup.id}/members`, {
-        customer_ids: selectedCustomers
-      });
-      
-      // Refresh member list
-      await handleManageMembers(currentGroup);
-      setSelectedCustomers([]);
-    } catch (error) {
-      console.error("Error adding members:", error);
-      alert("Error adding members: " + (error.response?.data?.error || error.message));
-    }
-  };
-
-  const handleRemoveMember = async (customerId) => {
-    if (window.confirm("Remove this customer from the group?")) {
-      try {
-        await axios.delete(`${API_BASE_URL}/api/customer-groups/${currentGroup.id}/members/${customerId}`);
-        
-        // Refresh member list
-        await handleManageMembers(currentGroup);
-        fetchGroups(); // Refresh group counts
-      } catch (error) {
-        console.error("Error removing member:", error);
-        alert("Error removing member: " + (error.response?.data?.error || error.message));
-      }
-    }
-  };
-
-  const getGroupTypeIcon = (type) => {
-    switch (type) {
-      case 'system': return '⚙️';
-      case 'automatic': return '🤖';
-      default: return '👥';
-    }
-  };
-
-  const getGroupTypeColor = (type) => {
-    switch (type) {
-      case 'system': return '#6b7280';
-      case 'automatic': return '#3b82f6';
-      default: return '#16a34a';
-    }
-  };
-        largestGroup
-      });
-    } catch (error) {
-      console.error("❌ Error fetching groups:", error);
-      console.error("Error details:", error.response?.data || error.message);
-      setWhatsappStatus("error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [fetchGroups]);
 
   const extractMembers = async (groupId, groupName) => {
     setExtractingId(groupId);
@@ -193,14 +90,7 @@ const Groups = () => {
       setSelectedMembers(new Set());
       setSearchTerm("");
       setSelectAll(false);
-
-      // Show modal using data attributes instead of bootstrap JS
-      const modalElement = document.getElementById("membersModal");
-      if (modalElement) {
-        modalElement.style.display = 'block';
-        modalElement.classList.add('show');
-        document.body.classList.add('modal-open');
-      }
+      setShowModal(true);
     } catch (error) {
       console.error("❌ Failed to extract members:", error);
       alert("Failed to extract group members.");
@@ -238,553 +128,247 @@ const Groups = () => {
     setSelectedMembers(newSet);
   };
 
+  const saveAsCustomers = async () => {
+    if (selectedMembers.size === 0) {
+      alert("Please select members to save as customers.");
+      return;
+    }
+
+    setSavingCustomers(true);
+    try {
+      const membersToSave = Array.from(selectedMembers).map(phone => {
+        const member = members.find(m => m.id === phone);
+        return {
+          phone: phone,
+          name: member?.name || "Unknown",
+          group_name: selectedGroup,
+          source: "whatsapp_group"
+        };
+      });
+
+      console.log('Sending customer data:', membersToSave);
+      const response = await axios.post(`${API_BASE_URL}/api/customers/bulk`, {
+        customers: membersToSave
+      });
+
+      console.log('Server response:', response.data);
+
+      if (response.data.success) {
+        const { results } = response.data;
+        let message = `Processing complete!\n`;
+        message += `• Created: ${results.created} customers\n`;
+        message += `• Skipped: ${results.skipped} customers\n`;
+        if (results.errors.length > 0) {
+          message += `• Errors: ${results.errors.length}\n`;
+          console.log('Errors:', results.errors);
+        }
+        alert(message);
+        setShowModal(false);
+      } else {
+        throw new Error(response.data.message || "Failed to save customers");
+      }
+    } catch (error) {
+      console.error("❌ Failed to save customers:", error);
+      let errorMessage = "Failed to save customers: ";
+      if (error.response?.data?.message) {
+        errorMessage += error.response.data.message;
+      } else if (error.message) {
+        errorMessage += error.message;
+      } else {
+        errorMessage += "Unknown error occurred";
+      }
+      alert(errorMessage);
+    } finally {
+      setSavingCustomers(false);
+    }
+  };
+
   const downloadCSV = () => {
-    const csvContent = "data:text/csv;charset=utf-8," +
+    const csvContent = "data:text/csv;charset=utf-8,Phone,Name,Group\n" +
       Array.from(selectedMembers)
-        .map((phone) => `"${phone}"`)
+        .map((phone) => {
+          const member = members.find(m => m.id === phone);
+          return `"${phone}","${member?.name || 'Unknown'}","${selectedGroup}"`;
+        })
         .join("\n");
 
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `GroupMembers_${selectedGroup}.csv`);
+    link.setAttribute("download", `WhatsAppGroupMembers_${selectedGroup}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
   const closeModal = () => {
-    const modalElement = document.getElementById("membersModal");
-    if (modalElement) {
-      modalElement.style.display = 'none';
-      modalElement.classList.remove('show');
-      document.body.classList.remove('modal-open');
-    }
+    setShowModal(false);
   };
 
   return (
-    <>
-      <style>{`
-        .groups-container {
-          background: #f8fafc;
-          min-height: 100vh;
-          padding: 2rem 1rem;
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-        }
+    <div className="min-vh-100 p-4" style={{backgroundColor: '#ECE5DD'}}>
+      <div className="container-fluid">
+        {/* Header */}
+        <div className="mb-4">
+          <h1 className="h2 fw-bold mb-2" style={{color: '#111B21'}}>
+            <i className="fa fa-user-friends me-3" style={{color: '#25D366'}}></i>
+            WhatsApp Groups
+          </h1>
+          <p style={{color: '#667781'}}>Manage and extract members from your WhatsApp groups</p>
+        </div>
 
-        .page-header {
-          margin-bottom: 2rem;
-          text-align: left;
-        }
-
-        .page-title {
-          font-size: 2.25rem;
-          font-weight: 700;
-          color: #16a34a;
-          margin-bottom: 0.5rem;
-          letter-spacing: -0.025em;
-          text-shadow: 0 2px 4px rgba(22, 163, 74, 0.1);
-        }
-
-        .page-subtitle {
-          font-size: 1rem;
-          color: #6b7280;
-          font-weight: 400;
-          margin: 0;
-          opacity: 0.8;
-        }
-
-        .card-header-custom::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: linear-gradient(45deg, transparent 49%, rgba(255,255,255,0.1) 50%, transparent 51%);
-          animation: shimmer 3s infinite;
-        }
-
-        @keyframes shimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-
-        .stats-card {
-          background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
-          border-radius: 12px;
-          color: white;
-          padding: 1rem 1.5rem;
-          box-shadow: 0 2px 10px rgba(22, 163, 74, 0.15);
-          transition: all 0.3s ease;
-          border: none;
-          max-height: 100px;
-          height: 100px;
-          display: flex;
-          align-items: center;
-        }
-
-        .stats-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 4px 15px rgba(22, 163, 74, 0.25);
-        }
-
-        .stats-icon {
-          flex-shrink: 0;
-          width: 50px;
-          height: 50px;
-          border-radius: 10px;
-          background: rgba(255, 255, 255, 0.15);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-right: 1rem;
-        }
-
-        .stats-icon span {
-          font-size: 1.5rem;
-          filter: brightness(1.2);
-        }
-
-        .stats-content {
-          flex: 1;
-          text-align: left;
-        }
-
-        .stats-number {
-          font-size: 1.8rem;
-          font-weight: 700;
-          color: white;
-          line-height: 1.2;
-          margin: 0;
-          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-        }
-
-        .stats-label {
-          font-size: 0.8rem;
-          font-weight: 500;
-          color: rgba(255, 255, 255, 0.9);
-          margin: 0;
-          text-transform: uppercase;
-          letter-spacing: 0.03em;
-        }
-
-        .groups-table-card {
-          background: white;
-          border-radius: 16px;
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-          overflow: hidden;
-          border: 1px solid #e5e7eb;
-        }
-
-        .table-header {
-          background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
-          color: white;
-          padding: 1rem 1.5rem;
-          font-weight: 600;
-          font-size: 1.1rem;
-          border: none;
-        }
-
-        .groups-table {
-          width: 100%;
-          border-collapse: collapse;
-        }
-
-        .table-row {
-          transition: all 0.2s ease;
-          border-bottom: 1px solid #f3f4f6;
-        }
-
-        .table-row:hover {
-          background: #f8fffe;
-          border-color: #d1fae5;
-        }
-
-        .table-row:last-child {
-          border-bottom: none;
-        }
-
-        .table-cell {
-          padding: 1rem 1.5rem;
-          vertical-align: middle;
-        }
-
-        .group-info {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-        }
-
-        .group-name {
-          font-size: 0.95rem;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0;
-          line-height: 1.4;
-        }
-
-        .group-members {
-          font-size: 0.8rem;
-          color: #6b7280;
-          font-weight: 400;
-          margin: 0;
-        }
-
-        .members-count {
-          background: #f0fdf4;
-          color: #166534;
-          padding: 0.25rem 0.75rem;
-          border-radius: 20px;
-          font-size: 0.8rem;
-          font-weight: 500;
-          border: 1px solid #bbf7d0;
-        }
-
-        .group-icon {
-          width: 40px;
-          height: 40px;
-          background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
-          border-radius: 10px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 1.1rem;
-          color: #16a34a;
-          border: 2px solid #d1fae5;
-          flex-shrink: 0;
-        }
-
-        .extract-btn {
-          background: #16a34a;
-          border: none;
-          border-radius: 8px;
-          padding: 0.5rem 0.875rem;
-          color: white;
-          font-weight: 500;
-          font-size: 0.8rem;
-          transition: all 0.2s ease;
-          box-shadow: none;
-        }
-
-        .extract-btn:hover:not(:disabled) {
-          background: #15803d;
-          color: white;
-        }
-
-        .extract-btn:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-          background: #9ca3af;
-        }
-
-        .content-section {
-          max-width: 1200px;
-          margin: 0 auto;
-        }
-
-        .empty-state {
-          text-align: center;
-          padding: 4rem 2rem;
-        }
-
-        .empty-icon {
-          font-size: 3rem;
-          opacity: 0.5;
-          margin-bottom: 1rem;
-        }
-
-        .empty-title {
-          font-size: 1.25rem;
-          font-weight: 600;
-          color: #4b5563;
-          margin-bottom: 0.5rem;
-        }
-
-        .empty-subtitle {
-          font-size: 0.875rem;
-          color: #9ca3af;
-          margin: 0;
-        }
-
-        .custom-modal {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          background: rgba(0, 0, 0, 0.6);
-          z-index: 1050;
-          display: none;
-          align-items: center;
-          justify-content: center;
-          padding: 1rem;
-        }
-
-        .custom-modal.show {
-          display: flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-        }
-
-        .modal-content-custom {
-          background: white;
-          border-radius: 16px;
-          width: 90%;
-          max-width: 700px;
-          max-height: 80vh;
-          display: flex;
-          flex-direction: column;
-          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-          border: 1px solid #e5e7eb;
-          margin: auto;
-          position: relative;
-          animation: modalSlide 0.3s ease-out;
-        }
-
-        @keyframes modalSlide {
-          from {
-            opacity: 0;
-            transform: scale(0.9) translateY(-20px);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1) translateY(0);
-          }
-        }
-
-        .modal-header-custom {
-          background: #16a34a;
-          color: white;
-          padding: 1rem 1.5rem;
-          border: none;
-          position: relative;
-          flex-shrink: 0;
-          display: flex;
-          align-items: center;
-          justify-content: between;
-        }
-
-        .modal-body-custom {
-          flex: 1;
-          overflow-y: auto;
-          padding: 1.5rem;
-        }
-
-        .modal-footer-custom {
-          flex-shrink: 0;
-          padding: 1rem 1.5rem;
-          border-top: 1px solid #e5e7eb;
-          background: #f9fafb;
-        }
-
-        .member-item {
-          padding: 0.75rem;
-          border-bottom: 1px solid #f3f4f6;
-          transition: all 0.2s ease;
-          border-radius: 6px;
-          margin-bottom: 0.25rem;
-        }
-
-        .member-item:hover {
-          background: #f8f9fa;
-          border-color: #e5e7eb;
-        }
-
-        .members-list-container {
-          max-height: 320px;
-          overflow-y: auto;
-          border: 1px solid #e5e7eb;
-          border-radius: 8px;
-          background: #fafafa;
-        }
-
-        .modal-btn {
-          padding: 0.5rem 1rem;
-          border-radius: 6px;
-          font-size: 0.875rem;
-          font-weight: 500;
-          border: none;
-          transition: all 0.2s ease;
-        }
-
-        .modal-btn-secondary {
-          background: #f3f4f6;
-          color: #374151;
-        }
-
-        .modal-btn-secondary:hover {
-          background: #e5e7eb;
-        }
-
-        .modal-btn-primary {
-          background: #16a34a;
-          color: white;
-        }
-
-        .modal-btn-primary:hover {
-          background: #15803d;
-        }
-
-        .modal-btn:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-        .search-input {
-          border-radius: 12px;
-          border: 2px solid rgba(22, 163, 74, 0.15);
-          padding: 0.75rem 1rem;
-          transition: all 0.3s ease;
-          background: rgba(255, 255, 255, 0.8);
-          backdrop-filter: blur(10px);
-        }
-
-        .search-input:focus {
-          border-color: #16a34a;
-          box-shadow: 0 0 0 0.2rem rgba(22, 163, 74, 0.15);
-          background: white;
-        }
-
-        .fade-in {
-          animation: fadeIn 0.6s ease-in;
-        }
-
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .loading-spinner {
-          width: 48px;
-          height: 48px;
-          border: 3px solid rgba(22, 163, 74, 0.2);
-          border-left: 3px solid #16a34a;
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-      `}</style>
-
-      <div className="groups-container">
-        <div className="content-section fade-in">
-         
-          {/* Statistics */}
-          <div className="row mb-5">
-            <div className="col-md-4 mb-3">
-              <div className="stats-card">
-                <div className="d-flex align-items-center">
-                  <div className="stats-icon">
-                    <span>📊</span>
-                  </div>
-                  <div className="stats-content">
-                    <div className="stats-number">{groupStats.totalGroups}</div>
-                    <div className="stats-label">Total Groups</div>
-                  </div>
+        {/* Analytics Cards Section */}
+        <div className="row g-3 mb-4">
+          {/* Total Groups Card */}
+          <div className="col-12 col-md-3">
+            <div className="bg-white border rounded-1 shadow-sm p-3 d-flex align-items-center analytics-card-hover" style={{height: '130px'}}>
+              <div className="d-flex align-items-center w-100">
+                <div className="text-white p-3 rounded-1 me-3 flex-shrink-0" style={{backgroundColor: '#25D366'}}>
+                  <i className="fa fa-users fs-5"></i>
                 </div>
-              </div>
-            </div>
-            <div className="col-md-4 mb-3">
-              <div className="stats-card" style={{ background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)' }}>
-                <div className="d-flex align-items-center">
-                  <div className="stats-icon">
-                    <span>👥</span>
-                  </div>
-                  <div className="stats-content">
-                    <div className="stats-number">{groupStats.totalMembers}</div>
-                    <div className="stats-label">Total Members</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="col-md-4 mb-3">
-              <div className="stats-card" style={{ background: 'linear-gradient(135deg, #047857 0%, #059669 100%)' }}>
-                <div className="d-flex align-items-center">
-                  <div className="stats-icon">
-                    <span>🏆</span>
-                  </div>
-                  <div className="stats-content">
-                    <div className="stats-number">{groupStats.largestGroup}</div>
-                    <div className="stats-label">Largest Group</div>
-                  </div>
+                <div className="min-w-0">
+                  <div className="h3 fw-bold mb-1" style={{color: '#111B21'}}>{groupStats.totalGroups}</div>
+                  <div className="small" style={{color: '#667781'}}>Total Groups</div>
                 </div>
               </div>
             </div>
           </div>
 
-          {loading ? (
-            <div className="text-center py-5">
-              <div className="loading-spinner mx-auto mb-3"></div>
-              <p className="text-muted">Fetching your WhatsApp groups...</p>
+          {/* Total Members Card */}
+          <div className="col-12 col-md-3">
+            <div className="bg-white border rounded-1 shadow-sm p-3 d-flex align-items-center analytics-card-hover" style={{height: '130px'}}>
+              <div className="d-flex align-items-center w-100">
+                <div className="text-white p-3 rounded-1 me-3 flex-shrink-0" style={{backgroundColor: '#128C7E'}}>
+                  <i className="fa fa-user-friends fs-5"></i>
+                </div>
+                <div className="min-w-0">
+                  <div className="h3 fw-bold mb-1" style={{color: '#111B21'}}>{groupStats.totalMembers}</div>
+                  <div className="small" style={{color: '#667781'}}>Total Members</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Largest Group Card */}
+          <div className="col-12 col-md-3">
+            <div className="bg-white border rounded-1 shadow-sm p-3 d-flex align-items-center analytics-card-hover" style={{height: '130px'}}>
+              <div className="d-flex align-items-center w-100">
+                <div className="text-white p-3 rounded-1 me-3 flex-shrink-0" style={{backgroundColor: '#25D366'}}>
+                  <i className="fa fa-trophy fs-5"></i>
+                </div>
+                <div className="min-w-0">
+                  <div className="h3 fw-bold mb-1" style={{color: '#111B21'}}>{groupStats.largestGroup}</div>
+                  <div className="small" style={{color: '#667781'}}>Largest Group</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Average Group Size Card */}
+          <div className="col-12 col-md-3">
+            <div className="bg-white border rounded-1 shadow-sm p-3 d-flex align-items-center analytics-card-hover" style={{height: '130px'}}>
+              <div className="d-flex align-items-center w-100">
+                <div className="text-white p-3 rounded-1 me-3 flex-shrink-0" style={{backgroundColor: '#128C7E'}}>
+                  <i className="fa fa-chart-bar fs-5"></i>
+                </div>
+                <div className="min-w-0">
+                  <div className="h3 fw-bold mb-1" style={{color: '#111B21'}}>{groupStats.avgGroupSize}</div>
+                  <div className="small" style={{color: '#667781'}}>Avg Group Size</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Groups List Section */}
+        <div className="bg-white border rounded-1 shadow-sm overflow-hidden">
+          <div className="text-white p-3" style={{backgroundColor: '#128C7E'}}>
+            <h2 className="h5 fw-semibold d-flex align-items-center mb-0">
+              <i className="fa fa-list-alt me-2"></i>
+              WhatsApp Groups ({groups.length})
+            </h2>
+          </div>
+
+          {whatsappStatus !== "authenticated" ? (
+            <div className="p-5 text-center">
+              <i className="fa fa-exclamation-triangle display-4 text-warning mb-3"></i>
+              <h3 className="h5 fw-medium mb-2" style={{color: '#111B21'}}>WhatsApp Not Connected</h3>
+              <p className="mb-2" style={{color: '#667781'}}>Please authenticate WhatsApp Web to view groups.</p>
+              <p className="small" style={{color: '#667781'}}>Status: <span className="fw-medium">{whatsappStatus}</span></p>
+            </div>
+          ) : loading ? (
+            <div className="p-5 text-center">
+              <div className="spinner-border mb-3" style={{color: '#25D366'}} role="status">
+                <span className="visually-hidden">Loading...</span>
+              </div>
+              <p className="fw-medium" style={{color: '#667781'}}>Loading WhatsApp groups...</p>
             </div>
           ) : groups.length === 0 ? (
-            <div className="empty-state">
-              {whatsappStatus === "error" ? (
-                <>
-                  <div className="empty-icon">❌</div>
-                  <h3 className="empty-title">Connection Error</h3>
-                  <p className="empty-subtitle">Unable to connect to WhatsApp server. Make sure the server is running.</p>
-                </>
-              ) : whatsappStatus === "qr" ? (
-                <>
-                  <div className="empty-icon">📱</div>
-                  <h3 className="empty-title">WhatsApp Authentication Required</h3>
-                  <p className="empty-subtitle">Please scan the QR code to authenticate WhatsApp Web.</p>
-                </>
-              ) : whatsappStatus === "initializing" ? (
-                <>
-                  <div className="empty-icon">⏳</div>
-                  <h3 className="empty-title">Initializing WhatsApp</h3>
-                  <p className="empty-subtitle">Please wait while we connect to WhatsApp...</p>
-                </>
-              ) : (
-                <>
-                  <div className="empty-icon">📭</div>
-                  <h3 className="empty-title">No Groups Found</h3>
-                  <p className="empty-subtitle">No WhatsApp groups available or you may not be in any groups.</p>
-                </>
-              )}
+            <div className="p-5 text-center">
+              <i className="fa fa-inbox display-4 mb-3" style={{color: '#667781'}}></i>
+              <h3 className="h5 fw-medium mb-2" style={{color: '#111B21'}}>No Groups Found</h3>
+              <p style={{color: '#667781'}}>No WhatsApp groups available at the moment.</p>
             </div>
           ) : (
-            <div className="groups-table-card">
-             
-              <table className="groups-table">
+            <div className="table-responsive">
+              <table className="table table-hover mb-0">
+                <thead style={{backgroundColor: '#F0F0F0'}}>
+                  <tr>
+                    <th className="px-3 py-3 text-start text-uppercase fw-bold small" style={{color: '#667781'}}>
+                      <i className="fa fa-users me-2"></i>Group Details
+                    </th>
+                    <th className="px-3 py-3 text-center text-uppercase fw-bold small" style={{color: '#667781'}}>
+                      <i className="fa fa-user-friends me-2"></i>Members
+                    </th>
+                    <th className="px-3 py-3 text-center text-uppercase fw-bold small" style={{color: '#667781'}}>
+                      <i className="fa fa-cogs me-2"></i>Actions
+                    </th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {groups.map((group) => (
-                    <tr key={group.id} className="table-row">
-                      <td className="table-cell">
-                        <div className="group-info">
-                          <div className="group-icon">
-                            👥
+                  {groups.map((group, index) => (
+                    <tr key={group.id || index} className="border-bottom table-row-hover">
+                      <td className="px-3 py-3">
+                        <div className="d-flex align-items-center">
+                          <div className="text-white p-2 rounded-1 me-3 flex-shrink-0" style={{backgroundColor: '#25D366'}}>
+                            <i className="fa fa-users"></i>
                           </div>
-                          <div>
-                            <div className="group-name">{group.name}</div>
-                            <div className="group-members">Group • WhatsApp</div>
+                          <div className="min-w-0">
+                            <div className="small fw-bold mb-1" style={{color: '#111B21'}}>
+                              {group.name || `Group ${index + 1}`}
+                            </div>
+                            <div className="text-muted" style={{fontSize: '0.75rem', color: '#667781'}}>
+                              <i className="fa fa-user-friends me-1"></i>
+                              WhatsApp Group
+                            </div>
                           </div>
                         </div>
                       </td>
-                      <td className="table-cell text-center">
-                        <div className="members-count">
-                          {group.participants} member{group.participants !== 1 ? 's' : ''}
-                        </div>
+                      <td className="px-3 py-3 text-center">
+                        <span className="badge rounded-pill d-inline-flex align-items-center p-2 small fw-medium text-white" style={{backgroundColor: '#25D366'}}>
+                          <i className="fa fa-user me-1"></i>
+                          {group.participants} {group.participants !== 1 ? 'members' : 'member'}
+                        </span>
                       </td>
-                      <td className="table-cell text-end">
+                      <td className="px-3 py-3 text-center">
                         <button
-                          className="extract-btn"
-                          onClick={() => extractMembers(group.id, group.name)}
-                          disabled={extractingId === group.id}
+                          onClick={() => extractMembers(group.id || `group_${index}`, group.name || `Group ${index + 1}`)}
+                          disabled={extractingId === (group.id || `group_${index}`)}
+                          className="btn btn-sm text-white d-inline-flex align-items-center extract-btn"
+                          style={{backgroundColor: '#25D366'}}
                         >
-                          {extractingId === group.id ? (
+                          {extractingId === (group.id || `group_${index}`) ? (
                             <>
-                              <span className="spinner-border spinner-border-sm me-2" style={{ width: '10px', height: '10px' }} />
+                              <div className="spinner-border spinner-border-sm me-2" role="status">
+                                <span className="visually-hidden">Loading...</span>
+                              </div>
                               Extracting...
                             </>
                           ) : (
-                            <>📋 Extract</>
+                            <>
+                              <i className="fa fa-download me-2"></i>
+                              Extract Members
+                            </>
                           )}
                         </button>
                       </td>
@@ -796,92 +380,188 @@ const Groups = () => {
           )}
         </div>
 
-        {/* Custom Modal */}
-        <div className="custom-modal" id="membersModal">
-          <div className="modal-content-custom">
-            <div className="modal-header-custom">
-              <h6 className="mb-0 flex-grow-1">📄 Members: {selectedGroup}</h6>
-              <button
-                type="button"
-                className="btn btn-link text-white p-0"
-                onClick={closeModal}
-                style={{ fontSize: '1.25rem', textDecoration: 'none', lineHeight: 1 }}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="modal-body-custom">
-              <div className="row mb-3">
-                <div className="col-md-8">
-                  <input
-                    type="text"
-                    className="form-control search-input"
-                    placeholder="🔍 Search by phone number or name..."
-                    value={searchTerm}
-                    onChange={handleSearch}
-                  />
-                </div>
-                <div className="col-md-4 d-flex align-items-center">
-                  <div className="form-check">
-                    <input
-                      type="checkbox"
-                      className="form-check-input"
-                      checked={selectAll}
-                      onChange={toggleSelectAll}
-                      id="selectAll"
-                    />
-                    <label htmlFor="selectAll" className="form-check-label fw-medium">
-                      Select All ({filteredMembers.length})
-                    </label>
+        {/* Group Member Extraction Modal */}
+        {showModal && (
+          <div className="modal-backdrop position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3" style={{backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 1050}}>
+            <div className="bg-white rounded-1 shadow border w-100 d-flex flex-column" style={{maxWidth: '900px', maxHeight: '95vh'}}>
+              {/* Modal Header */}
+              <div className="text-white p-3 rounded-top-1" style={{backgroundColor: '#128C7E'}}>
+                <div className="d-flex align-items-center justify-content-between">
+                  <div className="d-flex align-items-center">
+                    <i className="fa fa-list-alt me-3"></i>
+                    <h3 className="h5 fw-bold mb-0">Group Members: {selectedGroup}</h3>
                   </div>
+                  <button
+                    onClick={closeModal}
+                    className="btn btn-link text-white p-1 modal-close-btn"
+                    style={{textDecoration: 'none'}}
+                  >
+                    <i className="fa fa-times fs-5"></i>
+                  </button>
                 </div>
               </div>
 
-              <div className="members-list-container">
-                {filteredMembers.map((member, idx) => (
-                  <div key={member.id} className="member-item d-flex align-items-center">
-                    <input
-                      type="checkbox"
-                      className="form-check-input me-3"
-                      checked={selectedMembers.has(member.id)}
-                      onChange={() => toggleMember(member.id)}
-                    />
-                    <div className="flex-grow-1">
-                      <div className="fw-medium" style={{ fontSize: '0.9rem' }}>{member.id}</div>
-                      {member.name !== "Unknown" && (
-                        <small className="text-muted">{member.name}</small>
-                      )}
+              {/* Modal Body */}
+              <div className="p-3 flex-fill overflow-hidden">
+                {/* Search and Controls Bar */}
+                <div className="row g-3 mb-3">
+                  <div className="col-12 col-lg-8">
+                    <div className="position-relative">
+                      <i className="fa fa-search position-absolute start-0 top-50 translate-middle-y ms-3" style={{color: '#667781'}}></i>
+                      <input
+                        type="text"
+                        placeholder="Search by phone number or name..."
+                        value={searchTerm}
+                        onChange={handleSearch}
+                        className="form-control ps-5 search-input"
+                        style={{borderColor: '#ddd'}}
+                      />
                     </div>
-                    <span className="badge bg-light text-dark" style={{ fontSize: '0.7rem' }}>#{idx + 1}</span>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="modal-footer-custom">
-              <div className="d-flex justify-content-between align-items-center">
-                <div className="text-muted" style={{ fontSize: '0.85rem' }}>
-                  {selectedMembers.size} of {filteredMembers.length} selected
+                  <div className="col-12 col-lg-4">
+                    <div className="p-2 rounded-1" style={{backgroundColor: '#f8f9fa'}}>
+                      <div className="form-check">
+                        <input
+                          type="checkbox"
+                          checked={selectAll}
+                          onChange={toggleSelectAll}
+                          className="form-check-input me-2"
+                          id="selectAllCheck"
+                        />
+                        <label className="form-check-label small fw-medium" htmlFor="selectAllCheck" style={{color: '#111B21'}}>
+                          <i className="fa fa-check-square me-1"></i>
+                          Select All ({filteredMembers.length})
+                        </label>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div className="d-flex gap-2">
-                  <button className="modal-btn modal-btn-secondary" onClick={closeModal}>
+
+                {/* Members Tabular List */}
+                <div className="bg-white border rounded-1 overflow-hidden">
+                  <div className="px-3 py-2 border-bottom" style={{backgroundColor: '#F0F0F0'}}>
+                    <h4 className="small fw-bold text-uppercase mb-0" style={{color: '#667781'}}>
+                      <i className="fa fa-users me-2"></i>
+                      Group Members ({filteredMembers.length} total)
+                    </h4>
+                  </div>
+                  
+                  <div className="overflow-auto" style={{maxHeight: '320px'}}>
+                    <table className="table table-hover mb-0">
+                      <thead className="sticky-top" style={{backgroundColor: '#f8f9fa'}}>
+                        <tr>
+                          <th className="px-3 py-2 text-start text-uppercase fw-bold small" style={{color: '#667781'}}>
+                            <i className="fa fa-check me-1"></i>Select
+                          </th>
+                          <th className="px-3 py-2 text-start text-uppercase fw-bold small" style={{color: '#667781'}}>
+                            <i className="fa fa-user me-1"></i>Member Name
+                          </th>
+                          <th className="px-3 py-2 text-start text-uppercase fw-bold small" style={{color: '#667781'}}>
+                            <i className="fa fa-phone me-1"></i>Phone Number
+                          </th>
+                          <th className="px-3 py-2 text-center text-uppercase fw-bold small" style={{color: '#667781'}}>
+                            <i className="fa fa-info-circle me-1"></i>Status
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredMembers.map((member, idx) => (
+                          <tr key={member.id} className="border-bottom member-row-hover">
+                            <td className="px-3 py-2">
+                              <input
+                                type="checkbox"
+                                checked={selectedMembers.has(member.id)}
+                                onChange={() => toggleMember(member.id)}
+                                className="form-check-input"
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <div className="d-flex align-items-center">
+                                <div className="text-white p-2 rounded-1 me-2 flex-shrink-0" style={{backgroundColor: '#25D366'}}>
+                                  <i className="fa fa-user" style={{fontSize: '0.7rem'}}></i>
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="small fw-medium" style={{color: '#111B21'}}>
+                                    {member.name !== "Unknown" ? member.name : "Unknown Contact"}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2">
+                              <div className="small font-monospace" style={{color: '#111B21'}}>
+                                <i className="fa fa-phone-alt me-2" style={{color: '#25D366'}}></i>
+                                +{member.id}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 text-center">
+                              <span className="badge rounded-pill d-inline-flex align-items-center px-2 py-1 text-success" style={{backgroundColor: '#d4edda', fontSize: '0.7rem'}}>
+                                <i className="fa fa-check-circle me-1"></i>
+                                Active #{idx + 1}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-3 rounded-bottom-1 border-top" style={{backgroundColor: '#F0F0F0'}}>
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <div className="small fw-medium" style={{color: '#667781'}}>
+                    <i className="fa fa-info-circle me-2" style={{color: '#25D366'}}></i>
+                    <span className="fw-bold" style={{color: '#111B21'}}>{selectedMembers.size}</span> of {filteredMembers.length} members selected
+                  </div>
+                  <div className="text-muted small">
+                    Group: <span className="fw-medium">{selectedGroup}</span>
+                  </div>
+                </div>
+                <div className="d-flex flex-column flex-lg-row gap-2 justify-content-end">
+                  <button
+                    onClick={closeModal}
+                    className="btn btn-outline-secondary d-flex align-items-center justify-content-center small"
+                  >
+                    <i className="fa fa-times me-2"></i>
                     Cancel
                   </button>
                   <button
-                    className="modal-btn modal-btn-primary"
                     onClick={downloadCSV}
                     disabled={selectedMembers.size === 0}
+                    className="btn text-white d-flex align-items-center justify-content-center small"
+                    style={{backgroundColor: '#128C7E'}}
                   >
-                    📥 Download CSV ({selectedMembers.size})
+                    <i className="fa fa-download me-2"></i>
+                    Export CSV ({selectedMembers.size})
+                  </button>
+                  <button
+                    onClick={saveAsCustomers}
+                    disabled={selectedMembers.size === 0 || savingCustomers}
+                    className="btn text-white d-flex align-items-center justify-content-center small"
+                    style={{backgroundColor: '#25D366'}}
+                  >
+                    {savingCustomers ? (
+                      <>
+                        <div className="spinner-border spinner-border-sm me-2" role="status">
+                          <span className="visually-hidden">Loading...</span>
+                        </div>
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <i className="fa fa-user-plus me-2"></i>
+                        Save as Customers ({selectedMembers.size})
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
-    </>
+    </div>
   );
 };
 

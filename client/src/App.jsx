@@ -14,7 +14,7 @@ import Reminders from "./pages/Reminders"; // <- reminders component
 import ImportExport from "./pages/ImportExport"; // <- import/export component
 import Analytics from "./pages/Analytics"; // <- analytics dashboard component
 import ExtractMembers from "./pages/ExtractMembers"; // <- real component
-import WhatsAppGroups from "./pages/WhatsAppGroups"; // <- whatsapp groups component
+import Groups from "./pages/Groups"; // <- whatsapp groups component
 import SendMessage from "./pages/SendMessage"; // <- real component
 import Templates from "./pages/Templates"; // <- templates component
 
@@ -35,7 +35,7 @@ function App() {
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/bulk-message" element={<EnhancedBulkMessage />} />
               <Route path="/send-message" element={<SendMessage />} />
-              <Route path="/groups" element={<WhatsAppGroups />} />
+              <Route path="/groups" element={<Groups />} />
               <Route path="/extract-members" element={<ExtractMembers />} />
               <Route path="/templates" element={<Templates />} />
             </Routes>
