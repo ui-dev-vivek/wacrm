@@ -515,7 +515,7 @@ const DashboardLayout = ({ children }) => {
           </div>
 
           {/* Content Area */}
-          <div className="content-area">
+          <div className="content-area"  style={{ background: "#dbd4cbff"}}>
             <div className="fade-in">
               {children}
             </div>

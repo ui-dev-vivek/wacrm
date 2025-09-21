@@ -1,0 +1,85 @@
+UI Development Guidelines
+
+To maintain a consistent design across the project, follow these instructions:
+
+1. Tailwind CSS First
+
+Always use Tailwind CSS utility classes for styling.
+
+Use App.css only for rare custom CSS overrides.
+any css code must be in side of App.css
+
+2. Layout Rules
+
+Do not edit DashboardLayout.jsx.
+
+Place icons on the left side and text on the right side in all cards, buttons, or list items.
+
+Analytics card height must be 130px.
+
+3. Styling Rules
+
+Use Font Awesome (fa fa-) icons.
+
+UI must be less rounded (minimal border-radius).
+
+Hover effects must be subtle/minimal.
+
+Aim for a WhatsApp Web–like UI (clean, minimal, functional).
+
+Cards should look software-like, not overly modern.
+
+4. Theme & Colors (WhatsApp Web Palette)
+
+Primary theme color: Green (#25D366).
+
+Darker green (buttons/headers): #128C7E.
+
+Background (light gray): **#ECE5DD`.
+
+Chat background (slightly darker gray): **#F0F0F0`.
+
+Text primary: **#111B21`.
+
+Text secondary: **#667781`.
+
+👉 Always follow this palette to make the UI consistent with WhatsApp Web.
+
+5.1. Data Presentation
+
+When showing a list of data, prefer tabular format.
+
+Keep the UI clean and ensure best UX practices are always followed.
+
+5.2 Analytics Cards
+
+Card height = 130px (jaise tumne bola).
+
+Icon left, text right.
+
+Metrics: Messages Sent, Delivered, Failed, Read.
+
+Use soft shadows (like WhatsApp Web’s card boxes).
+
+6. Modal / Dialog
+
+Use Headless UI modals (as we discussed).
+
+Example: Confirm bulk send, Import CSV, Preview template message.
+
+Background overlay: black with 40% opacity (bg-black/40).
+
+7. Status Indicators
+
+Message status icons:
+
+Single gray tick → Sent.
+
+Double gray tick → Delivered.
+
+Double blue tick → Read.
+
+This will instantly feel like WhatsApp.
+
+Other:
+i. Use Tost for alert or confirmation box etc
