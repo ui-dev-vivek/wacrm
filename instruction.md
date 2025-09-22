@@ -13,7 +13,7 @@ the coustomer managment is related to the Whatsapp messages.
 5. **Import by Number** – Allow users to upload/import customer numbers directly (CSV/Excel) and add them into the system.
 6. **Database** – Use **SQLite** as the database for storing customer records, labels, groups, reminders, and message logs.
 
-## Additional Suggested Features
+
 - Customer contact details (name, phone, email, address).
 - Interaction history (calls, emails, notes, bulk messages).
 - Search & filter customers by labels, groups, or status.

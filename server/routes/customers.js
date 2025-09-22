@@ -1,6 +1,12 @@
 const express = require('express');
 const database = require('../database/connection');
 const router = express.Router();
+const multer = require('multer');
+const csv = require('csv-parser');
+const fs = require('fs');
+
+// Multer setup for file uploads
+const upload = multer({ dest: 'server/uploads/' });
 
 // Get all customers with optional filtering and pagination
 router.get('/', async (req, res) => {
@@ -16,46 +22,28 @@ router.get('/', async (req, res) => {
       sortOrder = 'DESC'
     } = req.query;
 
-    let sql = `
-      SELECT DISTINCT c.*, 
-        GROUP_CONCAT(DISTINCT l.name) as labels,
-        GROUP_CONCAT(DISTINCT cg.name) as groups
-      FROM customers c
-      LEFT JOIN customer_labels cl ON c.id = cl.customer_id
-      LEFT JOIN labels l ON cl.label_id = l.id
-      LEFT JOIN group_members gm ON c.id = gm.customer_id
-      LEFT JOIN customer_groups cg ON gm.group_id = cg.id
-      WHERE 1=1
-    `;
-
+    let whereClauses = 'WHERE 1=1';
     const params = [];
 
-    // Add search filter
     if (search) {
-      sql += ` AND (c.name LIKE ? OR c.phone LIKE ? OR c.email LIKE ?)`;
+      whereClauses += ` AND (c.name LIKE ? OR c.phone LIKE ? OR c.email LIKE ?)`;
       const searchTerm = `%${search}%`;
       params.push(searchTerm, searchTerm, searchTerm);
     }
-
-    // Add status filter
     if (status) {
-      sql += ` AND c.status = ?`;
+      whereClauses += ` AND c.status = ?`;
       params.push(status);
     }
-
-    // Add label filter
     if (label) {
-      sql += ` AND c.id IN (
+      whereClauses += ` AND c.id IN (
         SELECT cl.customer_id FROM customer_labels cl 
         JOIN labels l ON cl.label_id = l.id 
         WHERE l.name = ?
       )`;
       params.push(label);
     }
-
-    // Add group filter
     if (group) {
-      sql += ` AND c.id IN (
+      whereClauses += ` AND c.id IN (
         SELECT gm.customer_id FROM group_members gm 
         JOIN customer_groups cg ON gm.group_id = cg.id 
         WHERE cg.name = ?
@@ -63,58 +51,46 @@ router.get('/', async (req, res) => {
       params.push(group);
     }
 
-    sql += ` GROUP BY c.id`;
+    // Get total count for pagination
+    const totalResult = await database.get(`SELECT COUNT(*) as total FROM customers c ${whereClauses}`, params);
+    const total = totalResult.total;
 
-    // Add sorting
+    // Main query for customers
+    let customerSql = `SELECT c.* FROM customers c ${whereClauses}`;
     const validSortColumns = ['id', 'name', 'phone', 'email', 'status', 'created_at', 'updated_at'];
     const validSortOrders = ['ASC', 'DESC'];
-    
     if (validSortColumns.includes(sortBy) && validSortOrders.includes(sortOrder)) {
-      sql += ` ORDER BY c.${sortBy} ${sortOrder}`;
+      customerSql += ` ORDER BY c.${sortBy} ${sortOrder}`;
     }
 
-    // Add pagination
     const offset = (parseInt(page) - 1) * parseInt(limit);
-    sql += ` LIMIT ? OFFSET ?`;
-    params.push(parseInt(limit), offset);
+    customerSql += ` LIMIT ? OFFSET ?`;
+    
+    const customers = await database.all(customerSql, [...params, parseInt(limit), offset]);
 
-    const customers = await database.all(sql, params);
+    if (customers.length > 0) {
+      const customerIds = customers.map(c => c.id);
 
-    // Get total count for pagination
-    let countSql = `
-      SELECT COUNT(DISTINCT c.id) as total
-      FROM customers c
-      LEFT JOIN customer_labels cl ON c.id = cl.customer_id
-      LEFT JOIN labels l ON cl.label_id = l.id
-      LEFT JOIN group_members gm ON c.id = gm.customer_id
-      LEFT JOIN customer_groups cg ON gm.group_id = cg.id
-      WHERE 1=1
-    `;
+      // Get all labels for the customers on the current page
+      const customerLabels = await database.all(`
+        SELECT cl.customer_id, l.id, l.name, l.color 
+        FROM customer_labels cl JOIN labels l ON cl.label_id = l.id
+        WHERE cl.customer_id IN (${customerIds.map(() => '?').join(',')})
+      `, customerIds);
 
-    const countParams = params.slice(0, -2); // Remove LIMIT and OFFSET params
-    if (search) {
-      countSql += ` AND (c.name LIKE ? OR c.phone LIKE ? OR c.email LIKE ?)`;
-    }
-    if (status) {
-      countSql += ` AND c.status = ?`;
-    }
-    if (label) {
-      countSql += ` AND c.id IN (
-        SELECT cl.customer_id FROM customer_labels cl 
-        JOIN labels l ON cl.label_id = l.id 
-        WHERE l.name = ?
-      )`;
-    }
-    if (group) {
-      countSql += ` AND c.id IN (
-        SELECT gm.customer_id FROM group_members gm 
-        JOIN customer_groups cg ON gm.group_id = cg.id 
-        WHERE cg.name = ?
-      )`;
-    }
+      // Get all groups for the customers on the current page
+      const customerGroups = await database.all(`
+        SELECT gm.customer_id, g.id, g.name
+        FROM group_members gm JOIN customer_groups g ON gm.group_id = g.id
+        WHERE gm.customer_id IN (${customerIds.map(() => '?').join(',')})
+      `, customerIds);
 
-    const totalResult = await database.get(countSql, countParams);
-    const total = totalResult.total;
+      // Map labels and groups back to their respective customers
+      customers.forEach(customer => {
+        customer.labels = customerLabels.filter(l => l.customer_id === customer.id);
+        customer.groups = customerGroups.filter(g => g.customer_id === customer.id);
+      });
+    }
 
     res.json({
       customers,
@@ -639,6 +615,128 @@ router.post('/bulk', async (req, res) => {
     res.status(500).json({ 
       success: false, 
       message: 'Failed to create customers: ' + error.message 
+    });
+  }
+});
+
+
+// Import customers from CSV
+router.post('/import-csv', upload.single('csvfile'), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'No file uploaded.' });
+  }
+
+  const filePath = req.file.path;
+  const { labels: labelsStr = '', groups: groupsStr = '', new_group_name = '' } = req.body;
+  const labelIds = labelsStr ? labelsStr.split(',').map(id => parseInt(id)).filter(id => !isNaN(id)) : [];
+  let groupIds = groupsStr ? groupsStr.split(',').map(id => parseInt(id)).filter(id => !isNaN(id)) : [];
+
+  const summary = { created: 0, skipped: 0, errors: [] };
+
+  try {
+    // 1. Create new group if requested
+    if (new_group_name.trim()) {
+      try {
+        let newGroup = await database.get('SELECT id FROM customer_groups WHERE name = ?', [new_group_name.trim()]);
+        if (!newGroup) {
+            const groupResult = await database.run(
+              'INSERT INTO customer_groups (name, description) VALUES (?, ?)',
+              [new_group_name.trim(), 'Imported from CSV']
+            );
+            groupIds.push(groupResult.id);
+        } else {
+            if (!groupIds.includes(newGroup.id)) {
+                groupIds.push(newGroup.id);
+            }
+        }
+      } catch (e) {
+        console.error("Error creating or finding new group:", e);
+        // Decide if this error is fatal for the whole import
+      }
+    }
+
+    // 2. Process CSV
+    const rows = await new Promise((resolve, reject) => {
+      const data = [];
+      fs.createReadStream(filePath)
+        .pipe(csv())
+        .on('data', (row) => data.push(row))
+        .on('end', () => resolve(data))
+        .on('error', (error) => reject(error));
+    });
+
+    const allCustomersGroup = await database.get('SELECT id FROM customer_groups WHERE name = ?', ['All Customers']);
+
+    for (const row of rows) {
+      const phone = row.phone || row.Phone || row['Mobile Number'] || row.mobile_number;
+      const name = row.name || row.Name || 'Unknown';
+
+      if (!phone) {
+        summary.skipped++;
+        summary.errors.push(`Skipped row: missing 'phone' column.`);
+        continue;
+      }
+      
+      const sanitizedPhone = phone.replace(/\D/g, '');
+      if (!sanitizedPhone) {
+        summary.skipped++;
+        summary.errors.push(`Skipped row: Invalid phone number '${phone}'.`);
+        continue;
+      }
+
+      try {
+        await database.beginTransaction();
+
+        const existingCustomer = await database.get('SELECT id FROM customers WHERE phone = ?', [sanitizedPhone]);
+        if (existingCustomer) {
+          summary.skipped++;
+          await database.rollback();
+          continue;
+        }
+
+        const result = await database.run(
+          'INSERT INTO customers (name, phone, source) VALUES (?, ?, ?)',
+          [name, sanitizedPhone, 'csv_import']
+        );
+        const customerId = result.id;
+        summary.created++;
+
+        const allGroupIds = [...groupIds];
+        if(allCustomersGroup && !allGroupIds.includes(allCustomersGroup.id)){
+            allGroupIds.push(allCustomersGroup.id);
+        }
+
+        if (labelIds.length > 0) {
+          for (const labelId of labelIds) {
+            await database.run('INSERT OR IGNORE INTO customer_labels (customer_id, label_id) VALUES (?, ?)', [customerId, labelId]);
+          }
+        }
+
+        if (allGroupIds.length > 0) {
+          for (const groupId of allGroupIds) {
+            await database.run('INSERT OR IGNORE INTO group_members (group_id, customer_id) VALUES (?, ?)', [groupId, customerId]);
+          }
+        }
+
+        await database.commit();
+      } catch (e) {
+        await database.rollback();
+        summary.skipped++;
+        summary.errors.push(`Error processing phone ${sanitizedPhone}: ${e.message}`);
+      }
+    }
+
+    res.json({
+      message: `Import complete. Created: ${summary.created}, Skipped: ${summary.skipped}.`,
+      summary
+    });
+
+  } catch (error) {
+    console.error('Error importing CSV:', error);
+    res.status(500).json({ message: 'Failed to import CSV file.', error: error.message });
+  } finally {
+    fs.unlink(filePath, (err) => {
+      if (err) console.error("Error deleting temp CSV file:", err);
     });
   }
 });

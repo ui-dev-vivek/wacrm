@@ -206,7 +206,7 @@ const Groups = () => {
   };
 
   return (
-    <div className="min-vh-100 p-4" style={{backgroundColor: '#ECE5DD'}}>
+    <div className="min-vh-100">
       <div className="container-fluid">
         {/* Header */}
         <div className="mb-4">

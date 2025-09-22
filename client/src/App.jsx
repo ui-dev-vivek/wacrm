@@ -9,7 +9,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import EnhancedBulkMessage from "./pages/EnhancedBulkMessage"; // <- enhanced CMS integrated component
 import Customers from "./pages/Customers"; // <- customers component
 import Labels from "./pages/Labels"; // <- labels component
-import CustomerGroups from "./pages/CustomerGroups"; // <- customer groups component
+// import CustomerGroups from "./pages/CustomerGroups"; // <- customer groups component
 import Reminders from "./pages/Reminders"; // <- reminders component
 import ImportExport from "./pages/ImportExport"; // <- import/export component
 import Analytics from "./pages/Analytics"; // <- analytics dashboard component
@@ -29,7 +29,7 @@ function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/customers" element={<Customers />} />
               <Route path="/labels" element={<Labels />} />
-              <Route path="/customer-groups" element={<CustomerGroups />} />
+              {/* <Route path="/customer-groups" element={<CustomerGroups />} /> */}
               <Route path="/reminders" element={<Reminders />} />
               <Route path="/import-export" element={<ImportExport />} />
               <Route path="/analytics" element={<Analytics />} />
